@@ -5,11 +5,12 @@ import { join } from 'node:path'
 const CACHE = join(import.meta.dirname, '..', '.cache')
 
 /**
- * A SEC pede que clientes automáticos se identifiquem e respeitem 10 requisições por segundo.
- * Defina SEC_USER_AGENT com um nome e um contato seus antes de rodar em volume.
+ * The SEC asks automated clients to identify themselves and stay under 10 requests per second.
+ * data.sec.gov answers a generic client. www.sec.gov (filing documents) wants a contact:
+ * set SEC_USER_AGENT to a name and a contact of your own.
  */
 const UA = process.env.SEC_USER_AGENT ?? 'reit-nav-research/0.1'
-const gapMs: Record<string, number> = { default: 250, sec: 140 }
+const gapMs: Record<string, number> = { default: 250, sec: 125, 'api.massive.com': 12_300 }
 const last: Record<string, number> = {}
 const chain: Record<string, Promise<void>> = {}
 
@@ -30,14 +31,14 @@ async function throttle(url: string) {
 export class HttpError extends Error {
   status: number
   constructor(status: number, url: string) {
-    super(`HTTP ${status} em ${url}`)
+    super(`HTTP ${status} at ${url}`)
     this.status = status
   }
 }
 
 export interface Fetched { text: string; collectedAt: string; fromCache: boolean }
 
-/** GET com cache em disco. maxAgeHours = Infinity para documentos imutáveis, como filings já publicados. */
+/** GET with a disk cache. maxAgeHours = Infinity for documents that never change, such as published filings. */
 export async function get(url: string, maxAgeHours: number, headers: Record<string, string> = {}): Promise<Fetched> {
   const file = join(CACHE, createHash('sha1').update(url).digest('hex'))
   try {
@@ -45,7 +46,7 @@ export async function get(url: string, maxAgeHours: number, headers: Record<stri
     if (Date.now() - st.mtimeMs < maxAgeHours * 3.6e6) {
       return { text: await readFile(file, 'utf8'), collectedAt: st.mtime.toISOString(), fromCache: true }
     }
-  } catch { /* sem cache ainda */ }
+  } catch { /* not cached yet */ }
 
   let err: unknown
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -59,6 +60,7 @@ export async function get(url: string, maxAgeHours: number, headers: Record<stri
         return { text, collectedAt: new Date().toISOString(), fromCache: false }
       }
       err = new HttpError(res.status, url)
+      if (res.status === 429 && new URL(url).hostname === 'api.massive.com') await new Promise((r) => setTimeout(r, 30_000))
       if (res.status !== 429 && res.status < 500) break
     } catch (e) {
       err = e

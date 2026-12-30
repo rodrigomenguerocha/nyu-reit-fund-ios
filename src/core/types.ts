@@ -1,9 +1,9 @@
 /**
- * Contrato de dados entre ingestão, cálculo e interface.
- * Todo número exibido é um Datum: valor, período de referência, método e origem.
+ * Data contract shared by ingestion, calculation and interface.
+ * Every number on screen is a Datum: value, reference period, method and source.
  */
 
-/** Resultado de cálculo. Quando não dá para calcular, value é null e reason diz por quê. */
+/** Calculation result. When it cannot be computed, value is null and reason says why. */
 export interface Calc {
   value: number | null
   reason?: string
@@ -12,27 +12,27 @@ export interface Calc {
 export const ok = (value: number): Calc => ({ value })
 export const na = (reason: string): Calc => ({ value: null, reason })
 
-/** Como o número foi obtido. */
+/** How the number was obtained. */
 export type Method =
-  | 'reported' // lido direto do filing (XBRL)
-  | 'derived' // diferença entre períodos do próprio filing (ex.: 4T = ano menos 9 meses)
-  | 'calculated' // combinação de linhas contábeis (ex.: NOI, FFO)
-  | 'extracted' // lido automaticamente do release de resultados
-  | 'curated' // conferido manualmente no documento original
-  | 'market' // fonte de preços
+  | 'reported' // read straight from the filing (XBRL)
+  | 'derived' // difference between periods in the filings (e.g. Q4 = full year minus nine months)
+  | 'calculated' // combination of accounting lines (e.g. NOI, FFO)
+  | 'extracted' // read automatically from the earnings release
+  | 'curated' // checked by hand against the original document
+  | 'market' // price source
 
 export interface SourceRef {
   id: number
   kind: 'xbrl' | 'release' | 'price' | 'curated'
-  /** Nome legível: "10-Q do 3T26", "Release de resultados 3T26" */
+  /** Readable name: "3Q26 10-Q", "3Q26 earnings release" */
   label: string
-  /** Conceito XBRL ou linha do documento */
+  /** XBRL concept or line in the document */
   concept?: string
   form?: string
   accn?: string
   filed?: string
   url?: string
-  /** Quando o pipeline coletou o dado */
+  /** When the pipeline collected it */
   collectedAt: string
 }
 
@@ -41,11 +41,11 @@ export interface Datum {
   start?: string
   end?: string
   m?: Method
-  /** ids em ReitDetail.sources */
+  /** ids in ReitDetail.sources */
   s?: number[]
-  /** Observação sobre composição ou limite do número */
+  /** What the number includes, or its limits */
   note?: string
-  /** Motivo da ausência quando v é null */
+  /** Why it is missing, when v is null */
   why?: string
 }
 
@@ -56,14 +56,14 @@ export const QUARTER_FIELDS = [
   'debt', 'unsecuredDebt', 'securedDebt', 'cash', 'netDebt', 'preferred', 'jvInterests',
   'jvInvestments', 'development', 'otherAssets', 'otherLiabilities', 'equityCommon',
   'dilutedShares', 'commonShares', 'opUnits', 'totalUnits',
-  'sameStoreNoiGrowth', 'occupancy', 'leasingSpread', 'debtMaturityYears',
+  'sameStoreNoiGrowth', 'occupancy', 'leasingSpread', 'debtMaturityYears', 'netDebtToEbitdare',
 ] as const
 export type QuarterField = (typeof QUARTER_FIELDS)[number]
 
 export interface QuarterRow {
-  /** Fim do trimestre, AAAA-MM-DD */
+  /** Quarter end, YYYY-MM-DD */
   end: string
-  /** Rótulo civil: "3T26" */
+  /** Calendar label: "3Q26" */
   label: string
   d: Partial<Record<QuarterField, Datum>>
 }
@@ -83,7 +83,7 @@ export interface NoiSet {
   ltm: Datum
 }
 
-/** Linhas do balanço que entram ou não na conta de NAV. */
+/** Balance sheet lines that can be switched in and out of NAV. */
 export interface BridgeItems {
   jvInvestments: Datum
   development: Datum
@@ -93,7 +93,7 @@ export interface BridgeItems {
   otherLiabilities: Datum
 }
 
-export type Confidence = 'alta' | 'média' | 'baixa'
+export type Confidence = 'high' | 'medium' | 'low'
 
 export interface ReitSummary {
   ticker: string
@@ -103,7 +103,7 @@ export interface ReitSummary {
   category: Category
   sector: string
   subsector: string
-  /** chave em CAP_RATE_GUIDE */
+  /** key in CAP_RATE_GUIDE */
   capKey: string
   price: PriceQuote
   quarterEnd: string | null
@@ -137,7 +137,8 @@ export interface ReitSummary {
 }
 
 export interface PricePoint { d: string; c: number }
-export interface DividendPoint { d: string; v: number }
+/** perYear is how many times a year it is paid, when the source says so */
+export interface DividendPoint { d: string; v: number; perYear?: number }
 
 export interface ReitDetail extends ReitSummary {
   quarters: QuarterRow[]
@@ -151,16 +152,25 @@ export interface CuratedNotes {
   strengths: CuratedPoint[]
   weaknesses: CuratedPoint[]
   risks: CuratedPoint[]
-  /** Orações em inglês para a defesa oral. cheap sustenta desconto, rich sustenta prêmio. */
+  /** Clauses for the oral pitch. cheap supports a discount, rich supports a premium. */
   pitch: { short: string; cheap: string; rich: string; risk: string }
+  /** Deals and prices that anchor the cap rate */
+  evidence?: MarketEvidence[]
+  /** Why the starting cap rate is where it is */
+  capNote?: string
+  /** Portfolio size, to turn property value into a price per foot or per apartment */
+  size?: { count: number; unit: string; source: string; url: string }
+  /** Gaps specific to this company */
+  gaps?: { id: string; title: string; text: string; effect: 'inflates' | 'understates' | 'unclear' }[]
 }
 export interface CuratedPoint { text: string; source?: string; url?: string }
+export interface MarketEvidence { label: string; detail: string; cap?: number; basis?: string; source: string; url: string }
 
 export interface DataIndex {
   generatedAt: string
   dataset: 'real' | 'example'
   priceProvider: string | null
   reits: ReitSummary[]
-  /** Empresas do universo que ficaram de fora e o motivo */
+  /** Companies left out, and why */
   excluded: { ticker: string; name: string; why: string }[]
 }

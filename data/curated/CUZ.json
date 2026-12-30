@@ -1,0 +1,601 @@
+{
+ "docs": {
+  "sup": {
+   "label": "3Q26 supplement",
+   "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf",
+   "form": "8-K",
+   "accn": "0000025232-26-000076",
+   "filed": "2026-10-29",
+   "collectedAt": "2026-12-30"
+  },
+  "q": {
+   "label": "3Q26 10-Q",
+   "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-10Q.pdf",
+   "form": "10-Q",
+   "accn": "0000025232-26-000079",
+   "filed": "2026-10-29",
+   "collectedAt": "2026-12-30"
+  }
+ },
+ "quarters": {
+  "2025-03-31": {
+   "noi": {
+    "v": 163005000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 124834000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.74,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 75626000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.45,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 33281000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 163714000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 38763000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 168593000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2025-06-30": {
+   "noi": {
+    "v": 163536000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 117494000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.7,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 71102000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.42,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 28636000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 158368000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 40753000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 168765000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2025-09-30": {
+   "noi": {
+    "v": 165926000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 116536000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.69,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 70414000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.42,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 29981000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 160984000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 44327000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 168738000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2025-12-31": {
+   "noi": {
+    "v": 168495000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 119537000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.71,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 59679000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.35,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 47457000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 164773000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 45106000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 168770000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2026-03-31": {
+   "noi": {
+    "v": 176692000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 122867000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.73,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 81055000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.48,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 26625000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 170841000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 47834000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 167681000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2026-06-30": {
+   "noi": {
+    "v": 178809000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 124645000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.75,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 73398000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.44,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 35914000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 174489000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 49699000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 165292000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   }
+  },
+  "2026-09-30": {
+   "noi": {
+    "v": 176172000,
+    "doc": "sup",
+    "where": "p. 13, subtotal consolidated",
+    "note": "Consolidated properties only, GAAP basis. Joint ventures enter at book value below"
+   },
+   "ffo": {
+    "v": 123774000,
+    "doc": "sup",
+    "where": "p. 32, FFO"
+   },
+   "ffoPerShare": {
+    "v": 0.75,
+    "doc": "sup",
+    "where": "p. 12, FFO per share",
+    "note": "Nareit definition, as reported. Includes the share of joint ventures"
+   },
+   "affo": {
+    "v": 79879000,
+    "doc": "sup",
+    "where": "p. 34, FAD"
+   },
+   "affoPerShare": {
+    "v": 0.48,
+    "doc": "sup",
+    "where": "p. 34, FAD per share",
+    "note": "Cousins calls this measure FAD, funds available for distribution"
+   },
+   "recurringCapex": {
+    "v": 30160000,
+    "doc": "sup",
+    "where": "p. 34, second generation capex"
+   },
+   "ebitdare": {
+    "v": 172295000,
+    "doc": "sup",
+    "where": "p. 32, EBITDAre",
+    "note": "Includes the share of joint ventures"
+   },
+   "interestExpense": {
+    "v": 48374000,
+    "doc": "sup",
+    "where": "p. 12, interest expense",
+    "note": "Includes the share of joint ventures"
+   },
+   "dilutedShares": {
+    "v": 165788000,
+    "doc": "sup",
+    "where": "p. 34, weighted average diluted shares"
+   },
+   "opUnits": {
+    "v": 25000,
+    "doc": "sup",
+    "where": "p. 35, units",
+    "note": "Units held by outside partners of the operating partnership"
+   },
+   "debt": {
+    "v": 3579763000,
+    "doc": "q",
+    "where": "balance sheet, notes payable",
+    "note": "Book value. Principal outstanding is $3,601.7M"
+   },
+   "cash": {
+    "v": 5213000,
+    "doc": "q",
+    "where": "balance sheet, cash and cash equivalents"
+   },
+   "securedDebt": {
+    "v": 336936000,
+    "doc": "sup",
+    "where": "p. 28, 201 North Tryon plus Terminus mortgages",
+    "note": "Principal. The $115.9M loan on 201 North Tryon was repaid on October 1, 2026"
+   },
+   "unsecuredDebt": {
+    "v": 3264800000,
+    "doc": "sup",
+    "where": "p. 28, total principal minus mortgages",
+    "note": "Principal"
+   },
+   "jvInvestments": {
+    "v": 195700000,
+    "doc": "q",
+    "where": "balance sheet, investments in unconsolidated joint ventures",
+    "note": "Book value"
+   },
+   "development": {
+    "v": 277366000,
+    "doc": "q",
+    "where": "balance sheet land 201,783 plus note 6 predevelopment costs 75,583",
+    "note": "At cost. There was no project under construction at quarter end"
+   },
+   "otherAssets": {
+    "v": 77940000,
+    "doc": "q",
+    "where": "balance sheet: held for sale 23,257, real estate debt 19,586, receivables 20,070, plus note 6 prepaid 15,027",
+    "note": "Leaves out deferred rents, lease intangibles, lease inducements and financing costs"
+   },
+   "otherLiabilities": {
+    "v": 436647000,
+    "doc": "q",
+    "where": "balance sheet: payables 307,010 plus other liabilities 129,637",
+    "note": "Leaves out deferred income of $287.9M and intangible liabilities of $117.8M, which are mostly non-cash"
+   },
+   "jvInterests": {
+    "v": 9204000,
+    "doc": "q",
+    "where": "balance sheet, nonredeemable noncontrolling interests",
+    "note": "Book value"
+   },
+   "sameStoreNoiGrowth": {
+    "v": 0.074,
+    "doc": "sup",
+    "where": "p. 19, cash basis",
+    "note": "Cash basis. On a GAAP basis it grew 3.3%"
+   },
+   "occupancy": {
+    "v": 0.895,
+    "doc": "sup",
+    "where": "p. 9, office weighted average occupancy",
+    "note": "Average for the quarter. Space leased at quarter end was 93.0%"
+   },
+   "leasingSpread": {
+    "v": 0.198,
+    "doc": "sup",
+    "where": "p. 20, second generation net rent, cash basis",
+    "note": "Cash basis. On a GAAP basis it was 31.9%"
+   },
+   "debtMaturityYears": {
+    "v": 4.0,
+    "doc": "sup",
+    "where": "p. 30, weighted average maturity"
+   },
+   "netDebtToEbitdare": {
+    "v": 5.43,
+    "doc": "sup",
+    "where": "p. 33, net debt over annualized EBITDAre",
+    "note": "As reported. Includes the share of joint venture debt"
+   }
+  }
+ },
+ "absent": {
+  "coreFfoPerShare": "Cousins does not report Core FFO. It reports Nareit FFO and FAD"
+ },
+ "notes": {
+  "strengths": [
+   {
+    "text": "Cash same-property NOI grew 7.4% in the quarter and 6.2% in nine months.",
+    "source": "3Q26 supplement, p. 19",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Leased space reached 93.0% while average occupancy was 89.5%. The gap is signed rent that has not started.",
+    "source": "3Q26 supplement, p. 9",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Rents on second generation space rose 19.8% in cash terms.",
+    "source": "3Q26 supplement, p. 20",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Nothing was under construction at quarter end, and only 1.3% of leased space expires in 2026 and 3.3% in 2027.",
+    "source": "3Q26 supplement, pp. 21 and 26",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   }
+  ],
+  "weaknesses": [
+   {
+    "text": "Second generation capex took $30.2M in the quarter, 17% of consolidated NOI. FFO was $0.75 and FAD only $0.48 per share.",
+    "source": "3Q26 supplement, pp. 13 and 34",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "GAAP same-property NOI grew only 3.3%, because straight-line rent is burning off.",
+    "source": "3Q26 supplement, p. 19",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Net debt is 5.43x EBITDAre with an average maturity of 4.0 years, against 6.6 years at Essex.",
+    "source": "3Q26 supplement, pp. 30 and 33",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   }
+  ],
+  "risks": [
+   {
+    "text": "Amazon and Alphabet pay 14.5% of annualized rent. Losing either would leave a large block empty.",
+    "source": "3Q26 supplement, p. 22",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Austin (31.8%) and Atlanta (31.3%) produce 63% of NOI.",
+    "source": "3Q26 supplement, p. 18",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "Debt maturing in 2027 and 2028 adds up to $1.1B and has to be refinanced at market rates.",
+    "source": "3Q26 supplement, p. 29",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "text": "The company has 3.9M shares sold forward at $30.66. Settling them brings in cash close to today's price.",
+    "source": "3Q26 supplement, p. 4",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   }
+  ],
+  "evidence": [
+   {
+    "label": "Bought 300 South Tryon, Charlotte",
+    "detail": "$317.5M in February 2026",
+    "cap": 0.073,
+    "basis": "expected cash yield, first 12 months",
+    "source": "Preliminary prospectus supplement, February 2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/25232/000162828026006671/cousinspreliminaryprosupp-.htm"
+   },
+   {
+    "label": "Same building on a GAAP basis",
+    "detail": "$7.26M of NOI in 3Q26, times four, over $317.5M",
+    "cap": 0.0915,
+    "basis": "actual GAAP yield",
+    "source": "3Q26 supplement, pp. 13 and 24",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "label": "Sail Tower, Austin",
+    "detail": "$11.7M of NOI in 3Q26, times four, over $521.8M paid in late 2024",
+    "cap": 0.0898,
+    "basis": "actual GAAP yield on cost",
+    "source": "3Q26 supplement, pp. 13 and 24",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "label": "The Link, Dallas",
+    "detail": "$4.8M of NOI in 3Q26, times four, over $218.0M paid in July 2025",
+    "cap": 0.0879,
+    "basis": "actual GAAP yield on cost",
+    "source": "3Q26 supplement, pp. 13 and 24",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   },
+   {
+    "label": "Sold One Eleven Congress, Austin",
+    "detail": "$208.0M for 519,000 square feet in July 2026, about $401 per square foot",
+    "source": "3Q26 supplement, p. 25",
+    "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+   }
+  ],
+  "capNote": "The NOI here is GAAP. In the third quarter, cash same-property NOI was 91.3% of GAAP, so a 7.3% cash cap rate is close to 8.0% on this NOI. That is why the starting point is 8.0%.",
+  "size": {
+   "count": 19924000,
+   "unit": "square foot",
+   "source": "3Q26 supplement, consolidated office square feet",
+   "url": "https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf"
+  },
+  "pitch": {
+   "short": "Cousins",
+   "cheap": "cash same-property NOI grew 7.4 percent and signed leases still have to turn into rent",
+   "rich": "Cousins itself bought Sun Belt towers at GAAP yields near nine percent",
+   "risk": "tenant concentration, with Amazon and Alphabet at 14.5 percent of rent"
+  },
+  "gaps": [
+   {
+    "id": "cuz-land",
+    "title": "Land may be worth more than it cost",
+    "text": "Cousins holds 45.8 acres and $75.6M of predevelopment work at cost. Land bought years ago in Atlanta or Austin could sell for more, or less.",
+    "effect": "unclear"
+   }
+  ]
+ }
+}

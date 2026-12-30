@@ -1,6 +1,6 @@
 /**
- * Leitura do companyfacts da SEC. Transforma fatos soltos em trimestres isolados.
- * Funções puras, testadas em xbrl.test.ts.
+ * Reads the SEC companyfacts file and turns loose facts into standalone quarters.
+ * Pure functions, tested in xbrl.test.ts.
  */
 export interface Fact { start?: string; end: string; val: number; accn: string; form: string; filed: string; fp?: string; fy?: number }
 export interface CompanyFacts {
@@ -9,7 +9,7 @@ export interface CompanyFacts {
   facts: Record<string, Record<string, { label?: string; units: Record<string, Fact[]> }>>
 }
 
-/** Valor com os fatos que o sustentam. sign -1 = fato subtraído na derivação. */
+/** A value with the facts behind it. */
 export interface Picked {
   v: number
   start?: string
@@ -23,14 +23,26 @@ const DAY = 864e5
 export const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY)
 const near = (a: string, b: string, tol = 6) => Math.abs(days(a, b)) <= tol
 
+/** Adds the co-registrant's facts, but only those from filings the parent also signed. */
+export function mergeFacts(a: CompanyFacts, b: CompanyFacts, parentFilings: Set<string>): CompanyFacts {
+  const facts: CompanyFacts['facts'] = structuredClone(a.facts)
+  for (const [ns, tags] of Object.entries(b.facts)) for (const [tag, x] of Object.entries(tags)) for (const [unit, list] of Object.entries(x.units)) {
+    const keep = list.filter((f) => parentFilings.has(f.accn))
+    if (!keep.length) continue
+    const t = ((facts[ns] ??= {})[tag] ??= { units: {} })
+    t.units[unit] = [...(t.units[unit] ?? []), ...keep]
+  }
+  return { ...a, facts }
+}
+
 export class FactStore {
   private raw: CompanyFacts
   private memo = new Map<string, Fact[]>()
-  constructor(raw: CompanyFacts) { this.raw = raw }
+  constructor(raw: CompanyFacts, co?: CompanyFacts, parentFilings?: Set<string>) { this.raw = co ? mergeFacts(raw, co, parentFilings ?? new Set()) : raw }
 
   has(tag: string) { return this.list(tag).length > 0 }
 
-  /** Fatos de um conceito, sem repetição de período: vale o filing mais recente, que já traz reapresentações. */
+  /** Facts for a concept, one per period: the most recent filing wins, since it carries restatements. */
   list(tag: string, unit?: string): Fact[] {
     const key = `${tag}|${unit ?? ''}`
     const hit = this.memo.get(key)
@@ -50,13 +62,13 @@ export class FactStore {
     return out
   }
 
-  /** Saldo na data (balanço). */
+  /** Balance at a date (balance sheet). */
   instant(tag: string, end: string): Picked | null {
     const f = this.list(tag).filter((x) => !x.start && near(x.end, end)).at(-1)
     return f ? { v: f.val, end, derived: false, concept: tag, facts: [f] } : null
   }
 
-  /** Fluxo do trimestre encerrado em `end`. Usa o valor trimestral; se não houver, acumulado menos acumulado anterior. */
+  /** Flow for the quarter ending at `end`. Uses the quarterly value, or year to date minus the previous year to date. */
   quarter(tag: string, end: string): Picked | null {
     const all = this.list(tag).filter((x) => x.start)
     const direct = all.filter((x) => near(x.end, end) && between(days(x.start!, x.end), 80, 100)).at(-1)
@@ -66,7 +78,7 @@ export class FactStore {
     for (const y of ytd) {
       const prior = all.filter((x) => near(x.start!, y.start!) && between(days(x.end, y.end), 80, 100)).at(-1)
       if (prior) return { v: y.val - prior.val, start: prior.end, end, derived: true, concept: tag, facts: [y, prior] }
-      // Sem acumulado de 9 meses: tenta ano menos os três trimestres isolados
+      // No nine-month figure: full year minus the three standalone quarters
       if (between(days(y.start!, y.end), 355, 375)) {
         const qs = all.filter((x) => between(days(x.start!, x.end), 80, 100) && x.start! >= shift(y.start!, -6) && x.end < shift(y.end, -60))
         if (qs.length === 3) return { v: y.val - qs.reduce((t, q) => t + q.val, 0), start: qs[2]!.end, end, derived: true, concept: tag, facts: [y, ...qs] }
@@ -75,9 +87,10 @@ export class FactStore {
     return null
   }
 
+  /** Income statement lines come as a quarter. Cash flow lines come as year to date, sometimes with the sign flipped, so they are the fallback. */
   firstQuarter(tags: string[], end: string): Picked | null {
-    for (const t of tags) { const p = this.quarter(t, end); if (p) return p }
-    return null
+    const all = tags.map((t) => this.quarter(t, end)).filter((p): p is Picked => p !== null)
+    return all.find((p) => !p.derived) ?? all[0] ?? null
   }
   firstInstant(tags: string[], end: string): Picked | null {
     for (const t of tags) { const p = this.instant(t, end); if (p) return p }
@@ -89,12 +102,12 @@ const between = (n: number, a: number, b: number) => n >= a && n <= b
 const shift = (d: string, n: number) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10)
 
 export const quarterLabel = (end: string) => {
-  // Fins de trimestre fora do calendário civil caem no trimestre em que terminam
+  // Quarters that end a few days off the calendar fall in the quarter they mostly cover
   const dt = new Date(Date.parse(end) - 10 * DAY)
-  return `${Math.floor(dt.getUTCMonth() / 3) + 1}T${String(dt.getUTCFullYear()).slice(2)}`
+  return `${Math.floor(dt.getUTCMonth() / 3) + 1}Q${String(dt.getUTCFullYear()).slice(2)}`
 }
 
-/** Soma os quatro trimestres que terminam em `ends[i]`; null se faltar algum. */
+/** Sum of four quarters; null if any is missing. */
 export function ltm(values: (number | null | undefined)[]): number | null {
   if (values.length !== 4 || values.some((v) => v == null)) return null
   return values.reduce<number>((a, b) => a + b!, 0)

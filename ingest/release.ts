@@ -1,9 +1,9 @@
 import { parse } from 'node-html-parser'
 
 /**
- * Leitura do release de resultados (Exhibit 99 do 8-K, item 2.02).
- * FFO, Core FFO e AFFO por ação só existem aqui: não são GAAP e não vêm no XBRL.
- * O valor extraído passa por checagem contra o FFO calculado antes de ser aceito (ver build.ts).
+ * Reads the earnings release (Exhibit 99 of the 8-K, item 2.02).
+ * FFO, Core FFO and AFFO per share only exist here: they are not GAAP and are not in XBRL.
+ * An extracted value is checked against calculated FFO before it is accepted (see build.ts).
  */
 export interface ReleaseRow { label: string; nums: number[] }
 export interface ReleaseMetrics {
@@ -47,7 +47,7 @@ export function releaseMetrics(html: string): ReleaseMetrics {
   return { ffoPerShare: ffo, coreFfoPerShare: core, affoPerShare: affo }
 }
 
-/** Primeira linha cujo primeiro número cabe na faixa esperada em torno do FFO calculado. */
+/** First row whose first number falls in the expected range around calculated FFO. */
 export function acceptRow(rows: ReleaseRow[] | undefined, reference: number | null, lowMul: number, highMul: number): ReleaseRow | null {
   if (!rows?.length || reference === null || reference <= 0) return null
   return rows.find((r) => r.nums[0]! >= reference * lowMul && r.nums[0]! <= reference * highMul) ?? null

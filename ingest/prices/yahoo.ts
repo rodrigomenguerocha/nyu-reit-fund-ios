@@ -11,16 +11,16 @@ interface Chart {
 }
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10)
 
-/** Endpoint público e não oficial: sem chave, sem garantia de continuidade. */
+/** Public but unofficial endpoint: no key, and it can stop working at any time. */
 export const yahoo: PriceProvider = {
   id: 'yahoo',
-  label: 'Yahoo Finance (não oficial)',
+  label: 'Yahoo Finance (unofficial)',
   async fetch(ticker, maxAge) {
     const symbol = ticker.replace('.', '-')
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5y&interval=1d&events=div%2Csplits`
     const { data, collectedAt } = await getJson<Chart>(url, maxAge)
     const r = data.chart.result?.[0]
-    if (!r?.timestamp) throw new Error(`Yahoo sem série para ${ticker}`)
+    if (!r?.timestamp) throw new Error(`Yahoo has no series for ${ticker}`)
     const close = r.indicators.quote[0].close ?? []
     return {
       points: r.timestamp.flatMap((t, i) => (close[i] == null ? [] : [{ d: day(t), c: close[i]! }])),

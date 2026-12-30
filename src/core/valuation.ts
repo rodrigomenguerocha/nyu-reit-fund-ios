@@ -9,12 +9,12 @@ export const BRIDGE_KEYS = ['jvInvestments', 'development', 'otherAssets', 'pref
 export type BridgeKey = (typeof BRIDGE_KEYS)[number]
 
 export const BRIDGE_META: Record<BridgeKey, { label: string; sign: 1 | -1; help: string }> = {
-  jvInvestments: { label: 'Participação em joint ventures', sign: 1, help: 'Pelo valor de livro, porque o NOI dessas participações não está no NOI consolidado.' },
-  development: { label: 'Obras em andamento e terrenos', sign: 1, help: 'Pelo custo contábil. Ainda não geram NOI, então ficariam de fora da capitalização.' },
-  otherAssets: { label: 'Outros ativos tangíveis', sign: 1, help: 'Recebíveis e similares informados no balanço. Exclui intangíveis de locação.' },
-  preferred: { label: 'Ações preferenciais', sign: -1, help: 'Têm prioridade sobre o acionista ordinário.' },
-  jvInterests: { label: 'Minoritários em joint ventures consolidadas', sign: -1, help: 'Parte do NOI consolidado que pertence a sócios.' },
-  otherLiabilities: { label: 'Outros passivos', sign: -1, help: 'Contas a pagar e obrigações operacionais. Exclui intangíveis de locação.' },
+  jvInvestments: { label: 'Joint venture stakes', sign: 1, help: 'At book value, because their NOI is not in consolidated NOI.' },
+  development: { label: 'Development and land', sign: 1, help: 'At cost. They earn no NOI yet, so capitalizing NOI would miss them.' },
+  otherAssets: { label: 'Other tangible assets', sign: 1, help: 'Notes, receivables and similar items on the balance sheet. Lease intangibles are excluded.' },
+  preferred: { label: 'Preferred stock', sign: -1, help: 'Ranks ahead of common shareholders.' },
+  jvInterests: { label: 'Partners in consolidated ventures', sign: -1, help: 'The share of consolidated NOI that belongs to partners, at book value.' },
+  otherLiabilities: { label: 'Other liabilities', sign: -1, help: 'Payables and accrued items. Lease intangibles are excluded.' },
 }
 
 export interface Assumptions {
@@ -30,7 +30,7 @@ export const DEFAULT_INCLUDE: Record<BridgeKey, boolean> = {
 
 export function selectNoi(r: Pick<ReitSummary, 'noi'>, a: Pick<Assumptions, 'basis' | 'customNoi'>): Datum {
   if (a.basis === 'custom') {
-    return a.customNoi != null ? { v: a.customNoi, note: 'NOI anual informado por você' } : { v: null, why: 'Digite um NOI anual' }
+    return a.customNoi != null ? { v: a.customNoi, note: 'Annual NOI entered by you' } : { v: null, why: 'Enter an annual NOI' }
   }
   return a.basis === 'quarter' ? r.noi.quarterAnnualized : r.noi.ltm
 }
@@ -62,26 +62,26 @@ export interface Valuation {
   pCoreFfo: Calc
   pAffo: Calc
   dividendYield: Calc
-  /** Preço / valor patrimonial, a régua dos mortgage REITs */
+  /** Price to book, the yardstick for mortgage REITs */
   priceToBook: Calc
 }
 
-/** Junta tudo: recebe um REIT e as premissas do usuário, devolve a avaliação completa. */
+/** Takes a REIT and the user's assumptions, returns the full valuation. */
 export function valueReit(r: ReitSummary, a: Assumptions): Valuation {
   const price = r.price.close
-  const applicable = r.category === 'equity' && guideFor(r.capKey).fit !== 'não se aplica'
-  const noi = applicable ? selectNoi(r, a) : { v: null, why: 'Mortgage REIT: a carteira é de crédito, não de imóveis' }
+  const applicable = r.category === 'equity' && guideFor(r.capKey).fit !== 'none'
+  const noi = applicable ? selectNoi(r, a) : { v: null, why: 'Mortgage REIT: the portfolio is credit, not property' }
   const { assets, liabilities } = bridgeTotals(r.bridge, a.include)
   const inputs: NavInputs = {
     noi: noi.v, capRate: a.capRate, netDebt: r.netDebt.v, otherAssets: assets, otherLiabilities: liabilities, units: r.units.v,
   }
-  const skip = na('Mortgage REIT: a carteira é de crédito, não de imóveis')
+  const skip = na('Mortgage REIT: the portfolio is credit, not property')
   const n = applicable ? computeNav(inputs) : { propertyValue: skip, nav: skip, navPerShare: skip }
-  const withWhy = (c: Calc): Calc => (c.value === null && c.reason === 'NOI indisponível' && noi.why ? na(noi.why) : c)
+  const withWhy = (c: Calc): Calc => (c.value === null && c.reason === 'NOI unavailable' && noi.why ? na(noi.why) : c)
 
-  const marketCap: Calc = price == null ? na(r.price.why ?? 'Preço indisponível') : r.units.v == null ? na(r.units.why ?? 'Número de ações indisponível') : { value: price * r.units.v }
+  const marketCap: Calc = price == null ? na(r.price.why ?? 'Price unavailable') : r.units.v == null ? na(r.units.why ?? 'Share count unavailable') : { value: price * r.units.v }
   const senior = (r.bridge.preferred.v ?? 0) + (r.bridge.jvInterests.v ?? 0)
-  const enterpriseValue: Calc = marketCap.value === null ? marketCap : r.netDebt.v == null ? na(r.netDebt.why ?? 'Dívida líquida indisponível') : { value: marketCap.value + r.netDebt.v + senior }
+  const enterpriseValue: Calc = marketCap.value === null ? marketCap : r.netDebt.v == null ? na(r.netDebt.why ?? 'Net debt unavailable') : { value: marketCap.value + r.netDebt.v + senior }
 
   return {
     applicable,
@@ -98,6 +98,6 @@ export function valueReit(r: ReitSummary, a: Assumptions): Valuation {
     pCoreFfo: priceMultiple(price, r.coreFfoPerShareLtm.v, 'Core FFO'),
     pAffo: priceMultiple(price, r.affoPerShareLtm.v, 'AFFO'),
     dividendYield: dividendYield(r.dividendAnnual.v, price),
-    priceToBook: priceMultiple(price, r.bookPerShare.v, 'Valor patrimonial'),
+    priceToBook: priceMultiple(price, r.bookPerShare.v, 'Book value'),
   }
 }

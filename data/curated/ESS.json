@@ -1,0 +1,454 @@
+{
+ "docs": {
+  "3Q26": {
+   "label": "3Q26 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf",
+   "form": "8-K",
+   "collectedAt": "2026-12-30",
+   "accn": "0001140361-26-040903",
+   "filed": "2026-10-27"
+  },
+  "2Q26": {
+   "label": "2Q26 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2026/q2/ESS-2Q26-Earnings-Package.pdf",
+   "form": "8-K",
+   "collectedAt": "2026-12-30"
+  },
+  "1Q26": {
+   "label": "1Q26 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2026/q1/ESS-1Q26-Earnings-Package.pdf",
+   "form": "8-K",
+   "collectedAt": "2026-12-30"
+  },
+  "4Q25": {
+   "label": "4Q25 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2025/q4/ESS-4Q25-Earnings-Package.pdf",
+   "form": "8-K",
+   "collectedAt": "2026-12-30"
+  },
+  "3Q25": {
+   "label": "3Q25 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2025/q3/ESS-3Q25-Earnings-Package.pdf",
+   "form": "8-K",
+   "collectedAt": "2026-12-30"
+  },
+  "q": {
+   "label": "3Q26 10-Q",
+   "url": "https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/0000920522-26-000030-index.htm",
+   "form": "10-Q",
+   "accn": "0000920522-26-000030",
+   "filed": "2026-10-28",
+   "collectedAt": "2026-12-30"
+  }
+ },
+ "quarters": {
+  "2025-09-30": {
+   "noi": {
+    "v": 327506000,
+    "doc": "3Q25",
+    "where": "p. 8, NOI reconciliation"
+   },
+   "ffoPerShare": {
+    "v": 4.03,
+    "doc": "3Q25",
+    "where": "p. S-3, FFO per share",
+    "note": "Nareit definition, as reported"
+   },
+   "coreFfoPerShare": {
+    "v": 3.97,
+    "doc": "3Q25",
+    "where": "p. S-3, Core FFO per share",
+    "note": "Company definition"
+   },
+   "totalUnits": {
+    "v": 66674655,
+    "doc": "3Q25",
+    "where": "p. S-3, weighted average diluted shares",
+    "note": "Diluted shares plus operating partnership units"
+   },
+   "opUnits": {
+    "v": 2256000,
+    "doc": "3Q25",
+    "where": "p. S-6, limited partnership units"
+   },
+   "recurringCapex": {
+    "v": 32152000,
+    "doc": "3Q25",
+    "where": "p. S-12, non-revenue generating capex"
+   },
+   "ffo": {
+    "v": 268673000,
+    "doc": "3Q25",
+    "where": "p. S-3, FFO"
+   }
+  },
+  "2025-12-31": {
+   "noi": {
+    "v": 335823000,
+    "doc": "4Q25",
+    "where": "p. 8, NOI reconciliation"
+   },
+   "ffoPerShare": {
+    "v": 3.94,
+    "doc": "4Q25",
+    "where": "p. S-3, FFO per share",
+    "note": "Nareit definition, as reported"
+   },
+   "coreFfoPerShare": {
+    "v": 3.98,
+    "doc": "4Q25",
+    "where": "p. S-3, Core FFO per share",
+    "note": "Company definition"
+   },
+   "totalUnits": {
+    "v": 66675698,
+    "doc": "4Q25",
+    "where": "p. S-3, weighted average diluted shares",
+    "note": "Diluted shares plus operating partnership units"
+   },
+   "opUnits": {
+    "v": 2250000,
+    "doc": "4Q25",
+    "where": "p. S-6, limited partnership units"
+   },
+   "recurringCapex": {
+    "v": 28947000,
+    "doc": "4Q25",
+    "where": "p. S-12, non-revenue generating capex"
+   },
+   "ffo": {
+    "v": 262977000,
+    "doc": "4Q25",
+    "where": "p. S-3, FFO"
+   }
+  },
+  "2026-03-31": {
+   "noi": {
+    "v": 341187000,
+    "doc": "1Q26",
+    "where": "p. 8, NOI reconciliation"
+   },
+   "ffoPerShare": {
+    "v": 4.17,
+    "doc": "1Q26",
+    "where": "p. S-3, FFO per share",
+    "note": "Nareit definition, as reported"
+   },
+   "coreFfoPerShare": {
+    "v": 4.06,
+    "doc": "1Q26",
+    "where": "p. S-3, Core FFO per share",
+    "note": "Company definition"
+   },
+   "totalUnits": {
+    "v": 66688617,
+    "doc": "1Q26",
+    "where": "p. S-3, weighted average diluted shares",
+    "note": "Diluted shares plus operating partnership units"
+   },
+   "opUnits": {
+    "v": 2184000,
+    "doc": "1Q26",
+    "where": "p. S-6, limited partnership units"
+   },
+   "recurringCapex": {
+    "v": 19639000,
+    "doc": "1Q26",
+    "where": "p. S-12, non-revenue generating capex"
+   },
+   "ffo": {
+    "v": 278028000,
+    "doc": "1Q26",
+    "where": "p. S-3, FFO"
+   }
+  },
+  "2026-06-30": {
+   "noi": {
+    "v": 345709000,
+    "doc": "2Q26",
+    "where": "p. 8, NOI reconciliation"
+   },
+   "ffoPerShare": {
+    "v": 3.32,
+    "doc": "2Q26",
+    "where": "p. S-3, FFO per share",
+    "note": "Nareit definition, as reported. Includes legal settlements"
+   },
+   "coreFfoPerShare": {
+    "v": 4.08,
+    "doc": "2Q26",
+    "where": "p. S-3, Core FFO per share",
+    "note": "Company definition"
+   },
+   "totalUnits": {
+    "v": 66462974,
+    "doc": "2Q26",
+    "where": "p. S-3, weighted average diluted shares",
+    "note": "Diluted shares plus operating partnership units"
+   },
+   "opUnits": {
+    "v": 2184000,
+    "doc": "2Q26",
+    "where": "p. S-6, limited partnership units"
+   },
+   "recurringCapex": {
+    "v": 31166000,
+    "doc": "2Q26",
+    "where": "p. S-12, non-revenue generating capex"
+   },
+   "ffo": {
+    "v": 220556000,
+    "doc": "2Q26",
+    "where": "p. S-3, FFO"
+   }
+  },
+  "2026-09-30": {
+   "noi": {
+    "v": 340850000,
+    "doc": "3Q26",
+    "where": "p. 8, NOI reconciliation",
+    "note": "Before corporate-level property management expenses, which were $13.4M in 3Q26"
+   },
+   "ffoPerShare": {
+    "v": 3.98,
+    "doc": "3Q26",
+    "where": "p. S-3, FFO per share",
+    "note": "Nareit definition, as reported"
+   },
+   "coreFfoPerShare": {
+    "v": 4.0,
+    "doc": "3Q26",
+    "where": "p. S-3, Core FFO per share",
+    "note": "Company definition"
+   },
+   "totalUnits": {
+    "v": 66495937,
+    "doc": "3Q26",
+    "where": "p. S-3, weighted average diluted shares",
+    "note": "Diluted shares plus operating partnership units"
+   },
+   "opUnits": {
+    "v": 2184000,
+    "doc": "3Q26",
+    "where": "p. S-6, limited partnership units"
+   },
+   "recurringCapex": {
+    "v": 35585000,
+    "doc": "3Q26",
+    "where": "p. S-12, non-revenue generating capex"
+   },
+   "ffo": {
+    "v": 264693000,
+    "doc": "3Q26",
+    "where": "p. S-3, FFO"
+   },
+   "dilutedShares": {
+    "v": 64311993,
+    "doc": "3Q26",
+    "where": "p. S-1, diluted shares"
+   },
+   "debt": {
+    "v": 6605814000,
+    "doc": "3Q26",
+    "where": "p. S-5, total debt, net",
+    "note": "Book value. Principal outstanding is $6,638.8M"
+   },
+   "cash": {
+    "v": 80298000,
+    "doc": "3Q26",
+    "where": "p. S-4, cash including restricted cash"
+   },
+   "securedDebt": {
+    "v": 761144000,
+    "doc": "3Q26",
+    "where": "p. S-4, mortgage notes payable"
+   },
+   "unsecuredDebt": {
+    "v": 5844670000,
+    "doc": "3Q26",
+    "where": "p. S-4, unsecured debt"
+   },
+   "jvInvestments": {
+    "v": 504017000,
+    "doc": "3Q26",
+    "where": "p. S-13, total co-investments",
+    "note": "Book value, net of ventures carried as liabilities"
+   },
+   "development": {
+    "v": 210654000,
+    "doc": "3Q26",
+    "where": "p. S-4, real estate under development",
+    "note": "At cost"
+   },
+   "otherAssets": {
+    "v": 310559000,
+    "doc": "3Q26",
+    "where": "p. S-4: marketable securities 102,665, notes 94,064, prepaid and other 113,830"
+   },
+   "otherLiabilities": {
+    "v": 584250000,
+    "doc": "3Q26",
+    "where": "p. S-4, other liabilities",
+    "note": "Payables, dividends declared and deposits. Leaves out operating lease liabilities, which offset lease assets"
+   },
+   "jvInterests": {
+    "v": 101100000,
+    "doc": "q",
+    "where": "variable interest entities note, noncontrolling interest",
+    "note": "DownREIT and other partners, at book value. Operating partnership units are already in the share count"
+   },
+   "sameStoreNoiGrowth": {
+    "v": 0.031,
+    "doc": "3Q26",
+    "where": "p. 3, same-property NOI"
+   },
+   "occupancy": {
+    "v": 0.963,
+    "doc": "3Q26",
+    "where": "p. 3, financial occupancy"
+   },
+   "leasingSpread": {
+    "v": 0.035,
+    "doc": "3Q26",
+    "where": "p. S-8, blended net effective rate growth",
+    "note": "New leases fell 0.2% and renewals rose 5.3%"
+   },
+   "debtMaturityYears": {
+    "v": 6.6,
+    "doc": "3Q26",
+    "where": "p. S-5, weighted average maturity"
+   },
+   "netDebtToEbitdare": {
+    "v": 5.4,
+    "doc": "3Q26",
+    "where": "p. S-6, net debt over adjusted EBITDAre",
+    "note": "As reported, normalized and annualized"
+   }
+  }
+ },
+ "notes": {
+  "strengths": [
+   {
+    "text": "Northern California same-property NOI grew 7.0%, and San Francisco revenue grew 8.0%.",
+    "source": "3Q26 earnings package, pp. 2 and 3",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Occupancy is 96.3% and renewals were signed 5.3% higher.",
+    "source": "3Q26 earnings package, p. S-8",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "88% of debt is unsecured, the average maturity is 6.6 years and the average rate is 3.8%.",
+    "source": "3Q26 earnings package, p. S-5",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Capex to hold the buildings took $35.6M in the quarter, about 10% of NOI. At Cousins it was 17%.",
+    "source": "3Q26 earnings package, p. S-12",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   }
+  ],
+  "weaknesses": [
+   {
+    "text": "Core FFO per share grew only 0.8% from a year earlier.",
+    "source": "3Q26 earnings package, p. 1",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Growth is uneven: same-property NOI rose 1.0% in Southern California and fell 0.4% in Seattle.",
+    "source": "3Q26 earnings package, p. 3",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "New leases were signed 0.2% below the previous rent.",
+    "source": "3Q26 earnings package, p. S-8",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Income from preferred equity investments fell to $3.0M from $8.6M a year earlier.",
+    "source": "3Q26 earnings package, p. S-2",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   }
+  ],
+  "risks": [
+   {
+    "text": "Northern California produces 43% of NOI and depends on technology hiring.",
+    "source": "3Q26 earnings package, p. S-7",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "All of the portfolio is in California and Seattle, where rent rules can change by ballot or by law.",
+    "source": "3Q26 earnings package, p. S-7",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Joint venture swaps at 2.7% expire by March 2027 and the replacements cost 5.3%.",
+    "source": "3Q26 earnings package, p. S-13",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "text": "Two legal settlements, including RealPage, cost $55.8M in 2026.",
+    "source": "3Q26 earnings package, p. S-3, note 2",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   }
+  ],
+  "evidence": [
+   {
+    "label": "Essex purchases, January 2024 to September 2025",
+    "detail": "$1,489M, 3,276 apartments",
+    "cap": 0.048,
+    "basis": "market cap rate, next 12 months of NOI after a capex reserve",
+    "source": "3Q25 earnings package, p. S-16.1",
+    "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2025/q3/ESS-3Q25-Earnings-Package.pdf"
+   },
+   {
+    "label": "Essex sales, January 2024 to September 2025",
+    "detail": "$769M, 1,693 apartments, average age 38 years",
+    "cap": 0.043,
+    "basis": "market cap rate, next 12 months of NOI after a capex reserve",
+    "source": "3Q25 earnings package, p. S-16.1",
+    "url": "https://s203.q4cdn.com/488215793/files/doc_financials/2025/q3/ESS-3Q25-Earnings-Package.pdf"
+   },
+   {
+    "label": "Essex sales in 2026",
+    "detail": "$164.5M, average of $439,000 per apartment",
+    "source": "3Q26 earnings package, p. S-14",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   },
+   {
+    "label": "Cost of long Essex debt",
+    "detail": "Debt due in 2034, 2035 and 2036 carries average rates of 5.0% to 5.5%. A purchase at 4.8% starts below that",
+    "source": "3Q26 earnings package, p. S-5",
+    "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+   }
+  ],
+  "capNote": "Essex priced its own deals at 4.3% to 4.8% through September 2025. The starting point is 5.0% because that NOI came after a capex reserve and this one does not, and because long bonds cost the company more than 5%.",
+  "size": {
+   "count": 55439,
+   "unit": "apartment",
+   "source": "3Q26 earnings package, p. S-7, consolidated apartments",
+   "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+  },
+  "pitch": {
+   "short": "Essex",
+   "cheap": "Essex sold and bought apartments at 4.3 to 4.8 percent, and its Northern California NOI is growing 7 percent",
+   "rich": "new-lease rents are falling and Southern California is barely growing",
+   "risk": "technology hiring in Northern California, which produces 43 percent of NOI"
+  },
+  "gaps": [
+   {
+    "id": "ess-mgmt",
+    "title": "Property management costs are not in this NOI",
+    "text": "Essex reports NOI before $13.4M a quarter of corporate-level property management. A buyer would deduct it. Doing so takes about $16 per share off NAV at a 5.0% cap rate.",
+    "effect": "inflates"
+   },
+   {
+    "id": "ess-jv",
+    "title": "Joint venture apartments are at book",
+    "text": "Essex owns a share of 6,997 more apartments through ventures. Its share of their NOI is $21.8M a quarter. Priced at 5.0% minus $885M of debt, the stakes would be worth about $8 per share more than book.",
+    "effect": "understates"
+   }
+  ]
+ }
+}

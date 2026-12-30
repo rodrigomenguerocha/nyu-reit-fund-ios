@@ -5,15 +5,15 @@ import type { Valuation } from './valuation.ts'
 const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const pct = (v: number, d = 1) => `${(Math.abs(v) * 100).toFixed(d)}%`
 
-/** "3T26" → "third-quarter 2026" */
+/** "3Q26" → "third-quarter 2026" */
 export const quarterEn = (label: string | null) => {
-  const m = label?.match(/^(\d)T(\d\d)$/)
+  const m = label?.match(/^(\d)Q(\d\d)$/)
   return m ? `${['first', 'second', 'third', 'fourth'][Number(m[1]) - 1]}-quarter 20${m[2]}` : 'latest-quarter'
 }
 
 /**
- * Três frases em inglês por empresa, recalculadas com as premissas da tela:
- * o que a conta diz, por que o mercado pode estar errado, o que derruba a tese.
+ * Three sentences per company, rebuilt from the assumptions on screen:
+ * what the math says, why the market may be wrong, what breaks the thesis.
  */
 export function oralPitch(r: ReitDetail, v: Valuation, basis: 'quarter' | 'ltm' | 'custom'): string[] {
   const name = r.curated?.pitch.short ?? r.name

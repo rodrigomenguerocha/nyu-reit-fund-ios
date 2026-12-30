@@ -1,28 +1,38 @@
+import type { Confidence } from '../src/core/types.ts'
 import type { FactStore, Picked } from './xbrl.ts'
 
-/** Conceitos XBRL por linha, em ordem de preferência. Ajustar aqui quando uma empresa usar outro nome. */
+export type NoiPath = 'reported' | 'direct' | 'operating' | 'reconciliation'
+
+/** XBRL concepts for each line, in order of preference. Edit here when a company uses another name. */
 export const TAGS = {
-  revenue: ['Revenues', 'RealEstateRevenueNet', 'OperatingLeasesIncomeStatementLeaseRevenue', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'OperatingLeaseLeaseIncome', 'SalesRevenueNet'],
+  revenue: ['Revenues', 'RealEstateRevenueNet', 'SalesRevenueNet'],
+  revenuePart: ['OperatingLeasesIncomeStatementLeaseRevenue', 'OperatingLeaseLeaseIncome', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'RevenueFromContractWithCustomerIncludingAssessedTax'],
+  noiReported: ['GrossProfit'],
   profitLoss: ['ProfitLoss', 'NetIncomeLoss'],
   netIncomeCommon: ['NetIncomeLossAvailableToCommonStockholdersBasic', 'NetIncomeLoss'],
-  interest: ['InterestExpense', 'InterestExpenseNonoperating', 'InterestExpenseDebt', 'InterestExpenseOperating', 'InterestAndDebtExpense', 'InterestExpenseLongTermDebt'],
-  depreciation: ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'CostDepreciationAmortizationAndDepletion', 'DepreciationAndAmortizationExcludingNuclearDecommissioning'],
-  ga: ['GeneralAndAdministrativeExpense', 'SellingGeneralAndAdministrativeExpense'],
+  interest: ['InterestExpense', 'InterestExpenseNonoperating', 'InterestExpenseDebt', 'InterestExpenseBorrowings', 'InterestExpenseOperating', 'InterestAndDebtExpense', 'InterestExpenseLongTermDebt'],
+  depreciation: ['DepreciationDepletionAndAmortization', 'DepreciationAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'CostDepreciationAmortizationAndDepletion', 'DepreciationAndAmortizationExcludingNuclearDecommissioning', 'CostOfGoodsAndServicesSoldDepreciationAndAmortization', 'OtherDepreciationAndAmortization', 'Depreciation'],
+  ga: ['GeneralAndAdministrativeExpense', 'SellingGeneralAndAdministrativeExpense', 'OtherGeneralAndAdministrativeExpense'],
   impairment: ['ImpairmentOfRealEstate', 'RealEstateInvestmentPropertyImpairmentLoss', 'AssetImpairmentCharges', 'ImpairmentOfLongLivedAssetsHeldForUse'],
-  gains: ['GainLossOnSaleOfProperties', 'GainsLossesOnSalesOfInvestmentRealEstate', 'GainLossOnSaleOfPropertiesBeforeApplicableIncomeTaxes', 'GainLossOnSaleOfPropertyPlantEquipment', 'GainLossOnDispositionOfAssets1', 'GainLossOnDispositionOfAssets', 'GainLossOnDispositionOfRealEstateDiscontinuedOperations'],
+  gains: ['GainLossOnSaleOfProperties', 'GainsLossesOnSalesOfInvestmentRealEstate', 'GainLossOnSaleOfPropertiesBeforeApplicableIncomeTaxes', 'GainLossOnSaleOfPropertyPlantEquipment', 'GainLossOnDispositionOfAssets', 'GainLossOnDispositionOfAssets1', 'GainLossOnDispositionOfRealEstateDiscontinuedOperations'],
   equityIncome: ['IncomeLossFromEquityMethodInvestments', 'IncomeLossFromEquityMethodInvestmentsNetOfDividendsOrDistributions'],
   extinguishment: ['GainsLossesOnExtinguishmentOfDebt', 'GainsLossesOnExtinguishmentOfDebtBeforeWriteOffOfDeferredDebtIssuanceCost'],
-  interestIncome: ['InvestmentIncomeInterest', 'InvestmentIncomeInterestAndDividend', 'InterestAndOtherIncome', 'OtherNonoperatingIncomeExpense', 'NonoperatingIncomeExpense'],
+  interestIncome: ['InvestmentIncomeInterest', 'InvestmentIncomeInterestAndDividend', 'InterestAndOtherIncome'],
   tax: ['IncomeTaxExpenseBenefit'],
   operatingIncome: ['OperatingIncomeLoss'],
-  propertyExpenseTotal: ['CostOfRealEstateRevenue', 'DirectCostsOfLeasedAndRentedPropertyOrEquipment', 'RealEstateOperatingExpenses', 'CostOfRevenue', 'OperatingCostsAndExpenses'],
+  propertyExpenseTotal: ['CostOfRealEstateRevenue', 'DirectCostsOfLeasedAndRentedPropertyOrEquipment', 'RealEstateOperatingExpenses', 'CostOfOtherPropertyOperatingExpense', 'CostOfGoodsAndServicesSold', 'CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization', 'CostOfRevenue', 'OperatingCostsAndExpenses'],
   propertyTax: ['RealEstateTaxExpense', 'RealEstateTaxesAndInsurance'],
   cash: ['CashAndCashEquivalentsAtCarryingValue', 'Cash', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'],
-  debtTotal: ['DebtLongtermAndShorttermCombinedAmount', 'DebtInstrumentCarryingAmount', 'LongTermDebt', 'NotesPayable', 'NotesAndLoansPayable'],
-  securedDebt: ['SecuredDebt', 'MortgageLoansOnRealEstate', 'LoansPayableToBank'],
-  unsecuredDebt: ['UnsecuredDebt', 'SeniorNotes', 'UnsecuredLongTermDebt'],
+  debtTotal: ['DebtLongtermAndShorttermCombinedAmount', 'DebtInstrumentCarryingAmount', 'LongTermDebt', 'DebtAndCapitalLeaseObligations', 'NotesPayable', 'NotesAndLoansPayable'],
+  debtNoncurrent: ['LongTermDebtAndCapitalLeaseObligations', 'LongTermDebtNoncurrent'],
+  debtCurrent: ['LongTermDebtAndCapitalLeaseObligationsCurrent', 'LongTermDebtCurrent', 'DebtCurrent'],
+  securedDebt: ['SecuredDebt', 'SecuredLongTermDebt'],
+  unsecuredDebt: ['UnsecuredDebt', 'UnsecuredLongTermDebt'],
+  seniorNotes: ['SeniorNotes', 'SeniorLongTermNotes'],
+  liabilities: ['Liabilities'],
   lineOfCredit: ['LineOfCredit', 'LongTermLineOfCredit', 'LinesOfCreditFairValueDisclosure'],
-  loans: ['LoansPayable', 'OtherLoansPayable'],
+  loans: ['LoansPayable', 'LoansPayableToBank', 'OtherNotesPayable', 'OtherLoansPayable'],
+  commercialPaper: ['CommercialPaper'],
   preferred: ['PreferredStockValue', 'PreferredStockValueOutstanding', 'PreferredStockLiquidationPreferenceValue', 'PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount'],
   minority: ['MinorityInterest', 'StockholdersEquityAttributableToNoncontrollingInterest'],
   opMinority: ['MinorityInterestInOperatingPartnerships', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'RedeemableNoncontrollingInterestEquityCommonCarryingAmount'],
@@ -37,8 +47,10 @@ export const TAGS = {
   basicShares: ['WeightedAverageNumberOfSharesOutstandingBasic', 'WeightedAverageNumberOfShareOutstandingBasicAndDiluted'],
   commonShares: ['CommonStockSharesOutstanding', 'dei:EntityCommonStockSharesOutstanding', 'CommonStockSharesIssued'],
   dividend: ['CommonStockDividendsPerShareDeclared', 'CommonStockDividendsPerShareCashPaid'],
-  opIncome: ['MinorityInterestInNetIncomeLossOperatingPartnerships'],
-  capexRecurring: ['PaymentsForCapitalImprovements', 'PaymentsForLeasingCosts', 'PaymentsForTenantImprovements'],
+  opIncome: ['MinorityInterestInNetIncomeLossOperatingPartnerships', 'NoncontrollingInterestInNetIncomeLossOperatingPartnershipsRedeemable', 'NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable'],
+  opUnits: ['WeightedAverageLimitedPartnershipUnitsOutstanding', 'LimitedPartnersCapitalAccountUnitsOutstanding'],
+  capexImprovements: ['PaymentsForCapitalImprovements', 'PaymentsForTenantImprovements'],
+  capexLeasing: ['PaymentsForLeasingCosts'],
   straightLine: ['StraightLineRent', 'StraightLineRentAdjustments'],
 } as const satisfies Record<string, readonly string[]>
 
@@ -55,69 +67,114 @@ const compose = (note: string, items: ([Picked | null, 1 | -1])[]): Built => {
   return { v: parts.reduce((t, x) => t + x.sign * x.p.v, 0), parts, note }
 }
 
-/**
- * NOI não é métrica GAAP e não vem no XBRL. São três caminhos independentes; o valor só é aceito
- * se ficar em faixa plausível, e a confiança depende de os caminhos concordarem.
- */
-export function noiCandidates(s: FactStore, end: string): { path: 'direto' | 'operacional' | 'reconciliação'; b: Built }[] {
-  const rev = flow(s, 'revenue', end)
-  const out: { path: 'direto' | 'operacional' | 'reconciliação'; b: Built }[] = []
-  const f = (l: Line) => flow(s, l, end)
+/** Total revenue, or the largest revenue line when the company does not report a total. */
+export function revenueFor(s: FactStore, end: string): Picked | null {
+  const total = flow(s, 'revenue', end)
+  const parts = TAGS.revenuePart.map((t) => s.quarter(t, end)).filter((p): p is Picked => p !== null).sort((a, b) => b.v - a.v)
+  return total && total.v >= (parts[0]?.v ?? 0) * 0.98 ? total : parts[0] ?? total
+}
 
-  const pex = f('propertyExpenseTotal')
-  if (rev && pex) {
-    const tax = f('propertyTax')
-    out.push({ path: 'direto', b: compose('Receita total menos despesas operacionais e impostos dos imóveis', [[rev, 1], [pex, -1], [tax, -1]]) })
+/**
+ * NOI is not a GAAP measure, so most companies do not tag it. There are four independent paths to it.
+ * A value is only accepted inside a plausible range, and confidence depends on whether two paths agree.
+ */
+export function noiCandidates(s: FactStore, end: string): { path: NoiPath; b: Built }[] {
+  const rev = revenueFor(s, end)
+  const out: { path: NoiPath; b: Built }[] = []
+  const f = (l: Line) => flow(s, l, end)
+  const add = (path: NoiPath, note: string, items: ([Picked | null, 1 | -1])[]) => out.push({ path, b: compose(note, items) })
+
+  const rep = f('noiReported')
+  if (rep) add('reported', 'Property revenue minus property expenses, as tagged by the company', [[rep, 1]])
+
+  const tax = f('propertyTax')
+  for (const t of TAGS.propertyExpenseTotal) {
+    const pex = s.quarter(t, end)
+    if (!rev || !pex) continue
+    // Some companies include property taxes in the expense line and some do not. Agreement with another path decides.
+    if (tax) add('direct', 'Total revenue minus property operating expenses and property taxes', [[rev, 1], [pex, -1], [tax, -1]])
+    add('direct', 'Total revenue minus property operating expenses', [[rev, 1], [pex, -1]])
   }
   const op = f('operatingIncome')
   const dep = f('depreciation')
+  const gains = f('gains')
   if (op && dep) {
-    out.push({ path: 'operacional', b: compose('Resultado operacional mais depreciação, despesas corporativas e impairment', [[op, 1], [dep, 1], [f('ga'), 1], [f('impairment'), 1]]) })
+    const base: ([Picked | null, 1 | -1])[] = [[op, 1], [dep, 1], [f('ga'), 1], [f('impairment'), 1]]
+    add('operating', 'Operating income plus depreciation, corporate overhead and impairment', base)
+    if (gains?.v) add('operating', 'Operating income plus depreciation, corporate overhead and impairment, minus gains on sale', [...base, [gains, -1]])
   }
   const ni = f('profitLoss')
   const int = f('interest')
   if (ni && dep && int) {
-    out.push({
-      path: 'reconciliação',
-      b: compose('Lucro líquido mais juros, depreciação, despesas corporativas, impairment e impostos, menos ganhos de venda, equivalência e receita financeira', [
-        [ni, 1], [int, 1], [dep, 1], [f('ga'), 1], [f('impairment'), 1], [f('tax'), 1], [f('gains'), -1], [f('equityIncome'), -1], [f('extinguishment'), -1], [f('interestIncome'), -1],
-      ]),
-    })
+    add('reconciliation', 'Net income plus interest, depreciation, corporate overhead, impairment and taxes, minus gains on sale, joint venture income and interest income', [
+      [ni, 1], [int, 1], [dep, 1], [f('ga'), 1], [f('impairment'), 1], [f('tax'), 1], [gains, -1], [f('equityIncome'), -1], [f('extinguishment'), -1], [f('interestIncome'), -1],
+    ])
   }
   return out
 }
 
-export interface NoiPick { b: Built; confidence: 'alta' | 'média' | 'baixa'; why: string }
+export interface NoiPick { b: Built; confidence: Confidence; why: string }
 
-/** Escolhe o NOI por concordância entre caminhos. */
+/** Picks NOI by agreement between different paths. */
 export function pickNoi(c: ReturnType<typeof noiCandidates>, revenue: number | null): NoiPick | { fail: string } {
-  if (!revenue || revenue <= 0) return { fail: 'Receita total não encontrada nas demonstrações estruturadas da SEC' }
+  if (!revenue || revenue <= 0) return { fail: 'Total revenue not found in the structured SEC data' }
   const plausible = c.filter((x) => x.b.v / revenue > 0.12 && x.b.v / revenue < 1.02)
-  if (!plausible.length) return { fail: c.length ? 'As linhas contábeis disponíveis levam a uma margem de NOI implausível' : 'Faltam linhas de despesa para calcular o NOI' }
-  const agree = (a: number, b: number) => Math.abs(a / b - 1)
+  if (!plausible.length) return { fail: c.length ? 'The accounting lines available give an implausible NOI margin' : 'Expense lines needed to calculate NOI are missing' }
+  const order: Record<NoiPath, number> = { reported: 0, direct: 1, reconciliation: 2, operating: 3 }
   let best: { a: (typeof plausible)[number]; b: (typeof plausible)[number]; gap: number } | null = null
   for (let i = 0; i < plausible.length; i++) for (let j = i + 1; j < plausible.length; j++) {
-    const gap = agree(plausible[i]!.b.v, plausible[j]!.b.v)
-    if (!best || gap < best.gap) best = { a: plausible[i]!, b: plausible[j]!, gap }
+    const a = plausible[i]!, b = plausible[j]!
+    if (a.path === b.path) continue
+    const gap = Math.abs(a.b.v / b.b.v - 1)
+    if (!best || gap < best.gap) best = { a, b, gap }
   }
-  const order = { direto: 0, 'reconciliação': 1, operacional: 2 }
   if (best && best.gap <= 0.1) {
     const pick = order[best.a.path] <= order[best.b.path] ? best.a : best.b
-    const pct = (best.gap * 100).toFixed(1).replace('.', ',')
-    return { b: pick.b, confidence: best.gap <= 0.04 ? 'alta' : 'média', why: `Dois cálculos independentes (${best.a.path} e ${best.b.path}) diferem em ${pct}%` }
+    return { b: pick.b, confidence: best.gap <= 0.04 ? 'high' : 'medium', why: `Two independent calculations (${best.a.path} and ${best.b.path}) differ by ${(best.gap * 100).toFixed(1)}%` }
   }
   const pick = [...plausible].sort((a, b) => order[a.path] - order[b.path])[0]!
-  return { b: pick.b, confidence: 'baixa', why: plausible.length > 1 ? 'Os caminhos de cálculo não concordam entre si. Confira no filing' : `Só um caminho de cálculo disponível (${pick.path})` }
+  const paths = new Set(plausible.map((x) => x.path)).size
+  return { b: pick.b, confidence: 'low', why: paths > 1 ? 'The calculation paths do not agree. Check the filing' : `Only one calculation path is available (${pick.path})` }
 }
 
-/** Dívida total: usa o total informado; senão soma garantida, sem garantia, linha de crédito e empréstimos. */
+/**
+ * Total debt. Companies split it in many ways, so every reading is tested against total liabilities and
+ * interest expense. A debt that the interest bill contradicts is not shown.
+ */
 export function buildDebt(s: FactStore, end: string): Attempt {
-  const total = stock(s, 'debtTotal', end)
-  const parts = compose('Soma de dívida garantida, sem garantia, linha de crédito e empréstimos', [
-    [stock(s, 'securedDebt', end), 1], [stock(s, 'unsecuredDebt', end), 1], [stock(s, 'lineOfCredit', end), 1], [stock(s, 'loans', end), 1],
-  ])
-  if (total && total.v >= parts.v * 0.98) return { ok: true, b: compose('Dívida total pelo valor de livro', [[total, 1]]) }
-  if (parts.parts.length) return { ok: true, b: parts }
-  if (total) return { ok: true, b: compose('Dívida total pelo valor de livro', [[total, 1]]) }
-  return { ok: false, why: 'Dívida total não encontrada nas demonstrações estruturadas da SEC' }
+  const get = (l: Line) => stock(s, l, end)
+  const liab = get('liabilities')
+  const interest = flow(s, 'interest', end)
+  const rate = (v: number) => (interest && v > 0 ? (interest.v * 4) / v : null)
+  const ok = (b: Built) => b.v > 0 && (!liab || b.v <= liab.v * 1.0) && (rate(b.v) === null || (rate(b.v)! > 0.012 && rate(b.v)! < 0.095))
+
+  const uns = get('unsecuredDebt'), sen = get('seniorNotes')
+  const rest: ([Picked | null, 1 | -1])[] = [[get('securedDebt'), 1], [get('lineOfCredit'), 1], [get('loans'), 1], [get('commercialPaper'), 1]]
+  const sums = [
+    compose('Secured debt plus unsecured debt, senior notes, credit lines and loans', [...rest, [uns, 1], [sen, 1]]),
+    compose('Secured debt plus unsecured debt, credit lines and loans', [...rest, [uns ?? sen, 1]]),
+    compose('Secured plus unsecured debt', [[get('securedDebt'), 1], [uns ?? sen, 1]]),
+  ].filter((b) => b.parts.length > 1)
+  const nc = get('debtNoncurrent')
+  const totals = [
+    ...TAGS.debtTotal.flatMap((t) => { const p = s.instant(t, end); return p ? [compose('Total debt at book value', [[p, 1]])] : [] }),
+    ...(nc ? [compose('Long-term debt plus the portion due within a year', [[nc, 1], [get('debtCurrent'), 1]])] : []),
+  ]
+  const all = [...totals, ...sums]
+  const lines = [...TAGS.securedDebt, ...TAGS.unsecuredDebt, ...TAGS.seniorNotes, ...TAGS.lineOfCredit, ...TAGS.debtTotal].map((t) => s.instant(t, end)).filter((p): p is Picked => p !== null)
+  // Every debt line tagged at zero and almost no interest: the company has no debt
+  if (lines.length && lines.every((p) => p.v === 0) && liab && (interest?.v ?? 0) * 4 < liab.v * 0.005) return { ok: true, b: compose('The company reports no debt', [[lines[0]!, 1]]) }
+  if (!all.length) {
+    const single = compose('Total debt at book value', [[get('securedDebt') ?? uns ?? sen ?? get('lineOfCredit') ?? get('loans'), 1]])
+    if (single.parts.length && ok(single) && (!liab || single.v > liab.v * 0.6)) return { ok: true, b: single }
+    return { ok: false, why: 'Total debt not found in the structured SEC data' }
+  }
+  const good = all.filter(ok)
+  if (!good.length) return { ok: false, why: 'The debt lines in the structured data do not reconcile with interest expense, so the total is not shown' }
+  // Two readings that match confirm each other. Otherwise the fullest one that passes the tests wins.
+  const match = good.find((a) => good.some((b) => b !== a && b.parts.length !== a.parts.length && Math.abs(a.v / b.v - 1) < 0.02))
+  const fullest = [...good].sort((a, b) => b.v - a.v)[0]!
+  const pick = match && match.v >= fullest.v * 0.9 ? match : fullest
+  if (liab && pick.v < liab.v * 0.45 && (rate(pick.v) ?? 0) > 0.065) return { ok: false, why: 'The debt lines in the structured data cover only part of the total' }
+  return { ok: true, b: pick }
 }

@@ -1,18 +1,18 @@
 import { getJson } from '../http.ts'
 import type { PriceProvider } from './index.ts'
 
-/** Exemplo de fonte com chave: crie a conta, ponha TIINGO_API_KEY no .env e rode com PRICE_PROVIDER=tiingo. */
+/** Example of a keyed source: open an account, put TIINGO_API_KEY in .env and run with PRICE_PROVIDER=tiingo. */
 export const tiingo: PriceProvider = {
   id: 'tiingo',
   label: 'Tiingo',
   keyEnv: 'TIINGO_API_KEY',
   async fetch(ticker, maxAge) {
     const key = process.env.TIINGO_API_KEY
-    if (!key) throw new Error('Defina TIINGO_API_KEY para usar a Tiingo')
+    if (!key) throw new Error('Set TIINGO_API_KEY to use Tiingo')
     const from = new Date(Date.now() - 5 * 365 * 864e5).toISOString().slice(0, 10)
     const url = `https://api.tiingo.com/tiingo/daily/${ticker}/prices?startDate=${from}`
     const { data, collectedAt } = await getJson<{ date: string; close: number; divCash: number; splitFactor: number }[]>(url, maxAge, { Authorization: `Token ${key}` })
-    // A Tiingo devolve close sem ajuste: divide pelos desdobramentos posteriores
+    // Tiingo returns unadjusted closes: divide by every later split
     let factor = 1
     const points = [...data].reverse().map((x) => {
       const p = { d: x.date.slice(0, 10), c: x.close / factor }

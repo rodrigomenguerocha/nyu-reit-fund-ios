@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// base relativa: o build funciona em qualquer pasta de hospedagem estática
+// Relative base: the build works from any folder on a static host
 export default defineConfig({
   base: './',
   plugins: [react()],
