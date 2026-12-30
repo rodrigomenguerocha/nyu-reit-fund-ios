@@ -1,0 +1,37 @@
+{
+  "name": "reit-nav",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Análise de REITs americanos: NAV, cap rate implícito, FFO e AFFO com origem rastreável",
+  "scripts": {
+    "start": "vite --open",
+    "dev": "vite",
+    "dev:example": "npm run data:example && VITE_DATASET=example vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "tsx ingest/run.ts",
+    "data:prices": "tsx ingest/run.ts --prices-only",
+    "data:example": "tsx ingest/example.ts",
+    "data:audit": "tsx ingest/audit.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "wouter": "^3.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "node-html-parser": "^9.1.0",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
