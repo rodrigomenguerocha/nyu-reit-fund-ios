@@ -9,7 +9,7 @@ import type { DataIndex, Datum, QuarterField, ReitDetail } from '../core/types.t
 import { valueReit, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Failure, Loading } from './App.tsx'
 import { Columns, Empty, PriceVsNav } from './charts.tsx'
-import { CapRuler, Gap, lower } from './controls.tsx'
+import { CapRuler, ExportButton, Gap, lower } from './controls.tsx'
 import { useReit } from './data.ts'
 import { Evidence } from './Evidence.tsx'
 import { change } from './Home.tsx'
@@ -76,7 +76,7 @@ function Page({ r }: { r: ReitDetail }) {
   return (
     <>
       <LocalNav name={<>{r.ticker}<small>{r.name}</small></>} items={v.applicable ? EQUITY_NAV : MORTGAGE_NAV}>
-        <Link className="btn btn-quiet" href={`/compare/${r.ticker}`}>Compare</Link><button className="btn btn-main" onClick={() => print()}>Export PDF</button>
+        <Link className="btn btn-quiet" href={`/compare/${r.ticker}`}>Compare</Link><ExportButton />
       </LocalNav>
       <article className="wrap reit">
         <header className="reit-head" id="overview">

@@ -8,7 +8,7 @@ import type { CuratedPoint, DataIndex, ReitDetail } from '../core/types.ts'
 import { valueReit, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Failure, Loading } from './App.tsx'
 import { Empty, LineChart } from './charts.tsx'
-import { CapRuler, Gap, Segmented } from './controls.tsx'
+import { CapRuler, ExportButton, Gap, Segmented } from './controls.tsx'
 import { useReits } from './data.ts'
 import { Evidence } from './Evidence.tsx'
 import { Caveats, LocalNav, PriceLine, Section, SourcesSection } from './Reit.tsx'
@@ -40,7 +40,7 @@ function CaseView({ items, basis }: { items: Item[]; basis: 'quarter' | 'ltm' })
   const both = (f: (x: Item) => ReactNode) => <div className="duo">{items.map((x) => <div key={x.r.ticker} className="duo-col"><h3 className="co"><i style={{ background: x.color }} />{x.short}<small>{x.r.ticker}</small></h3>{f(x)}</div>)}</div>
   return (
     <>
-      <LocalNav name="Cousins vs. Essex" items={NAV}><button className="btn btn-main" onClick={() => print()}>Export PDF</button></LocalNav>
+      <LocalNav name="Cousins vs. Essex" items={NAV}><ExportButton /></LocalNav>
       <article className="wrap case">
         <header className="page-head" id="overview">
           <h1>Cousins or Essex?</h1>

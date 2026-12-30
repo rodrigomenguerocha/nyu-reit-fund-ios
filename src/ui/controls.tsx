@@ -140,3 +140,6 @@ export function SearchBox({ reits, onPick, placeholder = 'Search by name or tick
     </div>
   )
 }
+
+/** Opens the print dialog. A page shown inside another site's frame usually cannot print, so the button stays out. */
+export const ExportButton = () => (window.self === window.top ? <button className="btn btn-main" onClick={() => print()}>Export PDF</button> : null)
