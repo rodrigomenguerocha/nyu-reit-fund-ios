@@ -20,6 +20,7 @@ The browser opens at `http://localhost:5173`. The repository already carries a d
 | `npm start` | Opens the system |
 | `npm test` | Runs the tests |
 | `npm run build` | Type checks and writes a static site to `dist/` |
+| `npm run site` | Builds the public site into `docs/`, which GitHub Pages serves |
 | `npm run data:prices` | Refreshes prices only |
 | `npm run data` | Refreshes filings and prices, then rebuilds every company |
 | `npm run data:audit` | Prints coverage and suspicious numbers |
@@ -27,7 +28,7 @@ The browser opens at `http://localhost:5173`. The repository already carries a d
 | `npm run data:dividends` | Refreshes dividends |
 | `npm run dev:example` | Opens the interface on made-up companies, with a warning bar |
 
-`dist/` can go to any static host. The site has no login, so put a password on the host if only fund members should see it.
+The public site is `docs/` on GitHub Pages. To refresh it, run `npm run data:prices && npm run site`, then commit and push. The page asks search engines not to list it, but anyone with the address can open it. `dist/` can go to any other static host.
 
 ## Update the data
 

@@ -9,6 +9,7 @@
     "dev": "vite",
     "dev:example": "npm run data:example && VITE_DATASET=example vite",
     "build": "tsc --noEmit && vite build && node -e \"fs.rmSync('dist/data-example',{recursive:true,force:true})\"",
+    "site": "tsc --noEmit && vite build --outDir docs && node -e \"fs.rmSync('docs/data-example',{recursive:true,force:true})\"",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
