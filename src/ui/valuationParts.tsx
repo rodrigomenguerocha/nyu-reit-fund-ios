@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fmtBig, fmtNum, fmtPct, fmtUsd, parseLocale } from '../core/format.ts'
+import { fmtBig, fmtNum, fmtPct, fmtUsd, parseNumber } from '../core/format.ts'
 import { capRateLadder, computeNav, navPerShareDelta, sensitivity } from '../core/nav.ts'
 import type { Datum, ReitDetail } from '../core/types.ts'
 import { BRIDGE_KEYS, BRIDGE_META, type Assumptions, type Valuation } from '../core/valuation.ts'
@@ -18,47 +18,47 @@ export function NoiBasisPicker({ r }: { r: ReitDetail }) {
   const val = on ? 'custom' : s.basis
   return (
     <div className="basis">
-      <span className="field-label">NOI usado na conta</span>
-      <Segmented label="Base de NOI" value={val} options={[{ v: 'quarter', label: `${r.quarterLabel ?? 'Trimestre'} × 4` }, { v: 'ltm', label: 'Doze meses' }, { v: 'custom', label: 'Meu NOI' }]}
+      <span className="field-label">NOI behind the math</span>
+      <Segmented label="NOI basis" value={val} options={[{ v: 'quarter', label: `${r.quarterLabel ?? 'Quarter'} × 4` }, { v: 'ltm', label: 'Last 12 months' }, { v: 'custom', label: 'My NOI' }]}
         onChange={(v) => {
           if (v === 'custom') set((x) => ({ customOn: { ...x.customOn, [r.ticker]: true }, customNoi: { ...x.customNoi, [r.ticker]: x.customNoi[r.ticker] ?? Math.round(r.noi.quarterAnnualized.v ?? r.noi.ltm.v ?? 0) } }))
           else set((x) => ({ basis: v, customOn: { ...x.customOn, [r.ticker]: false } }))
         }} />
       {on && (
-        <label className="custom-noi">NOI anual, em US$ milhões
+        <label className="custom-noi">Annual NOI, in $ millions
           <input inputMode="decimal" value={t ?? fmtNum((cur ?? 0) / 1e6, 1)} onFocus={(e) => setT(e.target.value)} onChange={(e) => setT(e.target.value)}
-            onBlur={(e) => { const n = parseLocale(e.target.value); if (n !== null && n > 0) set((x) => ({ customNoi: { ...x.customNoi, [r.ticker]: n * 1e6 } })); setT(null) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+            onBlur={(e) => { const n = parseNumber(e.target.value); if (n !== null && n > 0) set((x) => ({ customNoi: { ...x.customNoi, [r.ticker]: n * 1e6 } })); setT(null) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         </label>
       )}
     </div>
   )
 }
 
-/** A conta inteira, linha por linha, com origem em cada número e chave para tirar itens. */
+/** The whole calculation, line by line, with a source on each number and a switch to drop items. */
 export function Bridge({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumptions }) {
   const S = r.sources
-  const basis = a.basis === 'quarter' ? `NOI do ${r.quarterLabel} × 4` : a.basis === 'ltm' ? 'NOI dos últimos doze meses' : 'NOI informado por você'
+  const basis = a.basis === 'quarter' ? `${r.quarterLabel} NOI × 4` : a.basis === 'ltm' ? 'NOI of the last twelve months' : 'NOI entered by you'
   return (
     <table className="bridge">
-      <caption className="sr">Ponte do NOI até o NAV por ação</caption>
+      <caption className="sr">From NOI to NAV per share</caption>
       <tbody>
-        <tr><th scope="row">{basis}{a.basis !== 'custom' && r.noiConfidence && <small className={r.noiConfidence === 'baixa' ? 'warn' : ''}>Confiança {r.noiConfidence}. {r.noiConfidenceWhy}.</small>}</th><td><Num d={v.noi} f={big} title={basis} sources={S} /></td></tr>
-        <tr><th scope="row">Dividido pelo cap rate</th><td className="plain">{fmtPct(a.capRate, 2)}</td></tr>
-        <tr className="sum"><th scope="row">Valor estimado dos imóveis</th><td><Num d={calcDatum(v.propertyValue, 'NOI anual dividido pelo cap rate assumido', v.noi)} f={big} title="Valor dos imóveis" sources={S} /></td></tr>
-        <tr><th scope="row">Menos dívida líquida<small>Pelo valor de livro, já descontado o caixa</small></th><td><Num d={r.netDebt} f={(x) => fmtBig(x === null ? null : -x)} title="Dívida líquida" sources={S} /></td></tr>
+        <tr><th scope="row">{basis}{a.basis !== 'custom' && r.noiConfidence && <small className={r.noiConfidence === 'low' ? 'warn' : ''}>{r.noiConfidence.charAt(0).toUpperCase() + r.noiConfidence.slice(1)} confidence. {r.noiConfidenceWhy}.</small>}</th><td><Num d={v.noi} f={big} title={basis} sources={S} /></td></tr>
+        <tr><th scope="row">Divided by the cap rate</th><td className="plain">{fmtPct(a.capRate, 2)}</td></tr>
+        <tr className="sum"><th scope="row">Estimated property value</th><td><Num d={calcDatum(v.propertyValue, 'Annual NOI divided by the assumed cap rate', v.noi)} f={big} title="Property value" sources={S} /></td></tr>
+        <tr><th scope="row">Minus net debt<small>At book value, after cash</small></th><td><Num d={r.netDebt} f={(x) => fmtBig(x === null ? null : -x)} title="Net debt" sources={S} /></td></tr>
         {BRIDGE_KEYS.map((k) => {
           const m = BRIDGE_META[k], d = r.bridge[k], on = a.include[k]
           if (d.v === null || d.v === 0) return null
           return (
             <tr key={k} className={on ? '' : 'off'}>
-              <th scope="row"><label className="switch"><input type="checkbox" checked={on} onChange={() => toggleInclude(k)} /><i aria-hidden="true" /><span>{m.sign === 1 ? 'Mais' : 'Menos'} {m.label.charAt(0).toLowerCase() + m.label.slice(1)}<small>{m.help}</small></span></label></th>
+              <th scope="row"><label className="switch"><input type="checkbox" checked={on} onChange={() => toggleInclude(k)} /><i aria-hidden="true" /><span>{m.sign === 1 ? 'Plus' : 'Minus'} {m.label.charAt(0).toLowerCase() + m.label.slice(1)}<small>{m.help}</small></span></label></th>
               <td><Num d={d} f={(x) => fmtBig(x === null ? null : m.sign * x)} title={m.label} sources={S} /></td>
             </tr>
           )
         })}
-        <tr className="sum"><th scope="row">NAV</th><td><Num d={calcDatum(v.nav, 'Imóveis menos dívida líquida, mais outros ativos, menos outros passivos', v.noi, r.netDebt)} f={big} title="NAV" sources={S} /></td></tr>
-        <tr><th scope="row">Dividido por ações e units<small>{r.units.note}</small></th><td><Num d={r.units} f={(x) => (x === null ? 'n/d' : `${fmtNum(x / 1e6, 1)} mi`)} title="Ações diluídas e units" sources={S} /></td></tr>
-        <tr className="total"><th scope="row">NAV por ação</th><td>{v.navPerShare.value === null ? <Num d={{ v: null, why: v.navPerShare.reason }} f={fmtUsd} title="NAV por ação" /> : fmtUsd(v.navPerShare.value)}</td></tr>
+        <tr className="sum"><th scope="row">NAV</th><td><Num d={calcDatum(v.nav, 'Property value minus net debt, plus other assets, minus other liabilities', v.noi, r.netDebt)} f={big} title="NAV" sources={S} /></td></tr>
+        <tr><th scope="row">Divided by shares and units<small>{r.units.note}</small></th><td><Num d={r.units} f={(x) => (x === null ? 'n/a' : `${fmtNum(x / 1e6, 1)}M`)} title="Diluted shares and units" sources={S} /></td></tr>
+        <tr className="total"><th scope="row">NAV per share</th><td>{v.navPerShare.value === null ? <Num d={{ v: null, why: v.navPerShare.reason }} f={fmtUsd} title="NAV per share" /> : fmtUsd(v.navPerShare.value)}</td></tr>
       </tbody>
     </table>
   )
@@ -67,7 +67,7 @@ export function Bridge({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumption
 export function BridgeMissing({ r }: { r: ReitDetail }) {
   const miss = BRIDGE_KEYS.filter((k) => r.bridge[k].v === null)
   if (!miss.length) return null
-  return <p className="fine">Ficaram de fora por não aparecerem em separado nos dados da SEC: {miss.map((k) => BRIDGE_META[k].label.toLowerCase()).join(', ')}.</p>
+  return <p className="fine">Left out because the SEC data does not show them separately: {miss.map((k) => BRIDGE_META[k].label.toLowerCase()).join(', ')}.</p>
 }
 
 export function SensitivityTable({ v, r, compact }: { v: Valuation; r: ReitDetail; compact?: boolean }) {
@@ -75,9 +75,9 @@ export function SensitivityTable({ v, r, compact }: { v: Valuation; r: ReitDetai
   if (v.navPerShare.value === null) return null
   return (
     <table className="sens">
-      <thead><tr><th scope="col">Cap rate</th><th scope="col">NAV por ação</th><th scope="col">Preço contra NAV</th></tr></thead>
-      <tbody>{rows.map((x) => <tr key={x.capRate} className={x.isBase ? 'base' : ''}><th scope="row">{fmtPct(x.capRate, 2)}{x.isBase && <small>premissa</small>}</th><td>{fmtUsd(x.navPerShare.value)}</td><td><Gap c={x.premium} /></td></tr>)}</tbody>
-      {v.impliedCap.value !== null && <tfoot><tr><th scope="row">{fmtPct(v.impliedCap.value, 2)}<small>implícito</small></th><td>{fmtUsd(r.price.close)}</td><td><span className="gap gap-flat">no NAV</span></td></tr></tfoot>}
+      <thead><tr><th scope="col">Cap rate</th><th scope="col">NAV per share</th><th scope="col">Price vs. NAV</th></tr></thead>
+      <tbody>{rows.map((x) => <tr key={x.capRate} className={x.isBase ? 'base' : ''}><th scope="row">{fmtPct(x.capRate, 2)}{x.isBase && <small>you</small>}</th><td>{fmtUsd(x.navPerShare.value)}</td><td><Gap c={x.premium} /></td></tr>)}</tbody>
+      {v.impliedCap.value !== null && <tfoot><tr><th scope="row">{fmtPct(v.impliedCap.value, 2)}<small>market</small></th><td>{fmtUsd(r.price.close)}</td><td><span className="gap gap-flat">at NAV</span></td></tr></tfoot>}
     </table>
   )
 }
@@ -98,16 +98,16 @@ export function Sensitivity({ r, v }: { r: ReitDetail; v: Valuation }) {
   const d = navPerShareDelta(v.inputs, 25)
   return (
     <div className="split">
-      <div>
+      <div className="card">
         <SensitivityChart rows={curveRows(v)} price={r.price.close} capRate={v.inputs.capRate} implied={v.impliedCap.value} />
-        {d.value !== null && <p className="chart-note">A partir da premissa, cada 25 pontos-base a mais no cap rate {d.value < 0 ? 'tiram' : 'somam'} {fmtUsd(Math.abs(d.value))} do NAV por ação{v.navPerShare.value ? `, ou ${fmtPct(Math.abs(d.value / v.navPerShare.value))}` : ''}.</p>}
+        {d.value !== null && <p className="chart-note">From your assumption, 25 more basis points of cap rate {d.value < 0 ? 'take' : 'add'} {fmtUsd(Math.abs(d.value))} {d.value < 0 ? 'off' : 'to'} NAV per share{v.navPerShare.value ? `, or ${fmtPct(Math.abs(d.value / v.navPerShare.value))}` : ''}.</p>}
       </div>
-      <SensitivityTable v={v} r={r} />
+      <div className="card"><SensitivityTable v={v} r={r} /></div>
     </div>
   )
 }
 
-/** Série de NAV por ação com o cap rate de hoje aplicado a cada trimestre passado. */
+/** NAV per share with today's cap rate applied to every past quarter. */
 export function navHistory(r: ReitDetail, a: Assumptions): { end: string; v: number }[] {
   const q = r.quarters
   return q.flatMap((row, i) => {

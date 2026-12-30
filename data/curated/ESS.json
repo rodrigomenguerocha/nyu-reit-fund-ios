@@ -432,7 +432,7 @@
   },
   "pitch": {
    "short": "Essex",
-   "cheap": "Essex sold and bought apartments at 4.3 to 4.8 percent, and its Northern California NOI is growing 7 percent",
+   "cheap": "Essex bought apartments at 4.8 percent and sold at 4.3 percent through September 2025, after a capex reserve, and its Northern California NOI is growing 7 percent",
    "rich": "new-lease rents are falling and Southern California is barely growing",
    "risk": "technology hiring in Northern California, which produces 43 percent of NOI"
   },
@@ -449,6 +449,12 @@
     "text": "Essex owns a share of 6,997 more apartments through ventures. Its share of their NOI is $21.8M a quarter. Priced at 5.0% minus $885M of debt, the stakes would be worth about $8 per share more than book.",
     "effect": "understates"
    }
-  ]
+  ],
+  "stress": {
+   "noiQuarter": -13400000,
+   "text": "Essex reports NOI before $13.4M a quarter of corporate-level property management. A buyer of the buildings would have to pay for that",
+   "source": "3Q26 earnings package",
+   "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+  }
  }
 }

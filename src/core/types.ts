@@ -133,6 +133,8 @@ export interface ReitSummary {
   ffoGrowthYoY: Datum
   noiConfidence: Confidence | null
   noiConfidenceWhy: string | null
+  /** Who owns what is not clear enough in the tagged data to trust per-share figures. null = no issue found */
+  structureIssue: string | null
   sources: SourceRef[]
 }
 
@@ -153,11 +155,13 @@ export interface CuratedNotes {
   weaknesses: CuratedPoint[]
   risks: CuratedPoint[]
   /** Clauses for the oral pitch. cheap supports a discount, rich supports a premium. */
-  pitch: { short: string; cheap: string; rich: string; risk: string }
+  pitch: { followUp?: string; short: string; cheap: string; rich: string; risk: string }
   /** Deals and prices that anchor the cap rate */
   evidence?: MarketEvidence[]
   /** Why the starting cap rate is where it is */
   capNote?: string
+  /** A cost the reported NOI leaves out, in dollars a quarter, that is worth testing against the thesis */
+  stress?: { noiQuarter: number; text: string; source: string; url: string }
   /** Portfolio size, to turn property value into a price per foot or per apartment */
   size?: { count: number; unit: string; source: string; url: string }
   /** Gaps specific to this company */

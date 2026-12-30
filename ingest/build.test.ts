@@ -16,7 +16,7 @@ const facts = (over: Record<string, unknown> = {}) => ({ cik: 1, entityName: 'T'
   WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: fl(100) } }, ...over,
 } } })
 const input = (over: Record<string, unknown> = {}, x: Partial<BuildInput> = {}): BuildInput => ({
-  entry: { ticker: 'T', category: 'equity', sector: 'S', subsector: 'S', capKey: 'office' }, name: 'T', cik: 1, exchange: 'NYSE',
+  entry: { cik: 1, ticker: 'T', category: 'equity', sector: 'S', subsector: 'S', capKey: 'office' }, name: 'T', cik: 1, exchange: 'NYSE',
   filings: [{ form: '10-Q', filed: '2026-10-30', period: end, accn: b.accn, url: 'https://x', items: '' }],
   store: new FactStore(facts(over)), factsCollectedAt: 'z', price: { why: 'no source' }, releases: [], now: '2026-12-01', ...x,
 })

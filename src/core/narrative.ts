@@ -2,7 +2,8 @@ import { fmtMult, fmtPct, fmtPctAbs } from './format.ts'
 import type { ReitSummary } from './types.ts'
 import type { Valuation } from './valuation.ts'
 
-export interface Point { text: string; weight: number }
+/** price marks the sentence about price against NAV */
+export interface Point { text: string; weight: number; price?: boolean }
 
 /**
  * Short read of both sides, built only from numbers that exist for the REIT.
@@ -14,8 +15,8 @@ export function bullBear(r: ReitSummary, v: Valuation): { bull: Point[]; bear: P
   const cap = fmtPct(v.inputs.capRate, 2)
   const p = v.premium.value
   if (p !== null) {
-    if (p <= -0.05) bull.push({ text: `The stock costs ${fmtPctAbs(p)} less than NAV at a ${cap} cap rate.`, weight: 3 + Math.abs(p) * 5 })
-    if (p >= 0.05) bear.push({ text: `The stock costs ${fmtPctAbs(p)} more than NAV at a ${cap} cap rate. The price already assumes growth or a lower cap rate.`, weight: 3 + p * 5 })
+    if (p <= -0.05) bull.push({ text: `The stock costs ${fmtPctAbs(p)} less than NAV at a ${cap} cap rate.`, weight: 3 + Math.abs(p) * 5, price: true })
+    if (p >= 0.05) bear.push({ text: `The stock costs ${fmtPctAbs(p)} more than NAV at a ${cap} cap rate. The price already assumes growth or a lower cap rate.`, weight: 3 + p * 5, price: true })
   }
   if (v.priceToBook.value !== null && r.category === 'mortgage') {
     const b = v.priceToBook.value

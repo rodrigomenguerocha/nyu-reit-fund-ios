@@ -8,7 +8,7 @@ function load<T>(path: string): Promise<T> {
   const hit = cache.get(path)
   if (hit) return hit as Promise<T>
   const p = fetch(`${import.meta.env.BASE_URL}${DIR}/${path}`).then(async (r) => {
-    // O servidor de desenvolvimento devolve index.html para arquivo inexistente
+    // The dev server answers index.html for a missing file
     if (!r.ok || !r.headers.get('content-type')?.includes('json')) throw new Error(r.status === 404 || r.ok ? 'missing' : `HTTP ${r.status}`)
     return (await r.json()) as T
   })

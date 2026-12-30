@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { DataIndex, ReitSummary } from '../src/core/types.ts'
+import type { DataIndex, QuarterField, ReitDetail, ReitSummary } from '../src/core/types.ts'
 import { guideFor } from '../src/core/assumptions.ts'
 import { DEFAULT_INCLUDE, valueReit } from '../src/core/valuation.ts'
 
@@ -32,5 +32,19 @@ for (const r of eq) {
   const late = (r.quarterEnd ?? '') < newest.slice(0, 7)
   if (odd || late) console.log(`  ${r.ticker.padEnd(6)} ${r.quarterLabel} cap ${c == null ? 'n/a' : (c * 100).toFixed(1) + '%'} NOI ${r.noiConfidence}`)
 }
+console.log('\nQuarters far from the company median (unit slips and bad derivations look like this)')
+const WATCH: [QuarterField, number][] = [['ffoPerShare', 8], ['affoPerShare', 10], ['totalUnits', 4], ['noi', 6], ['netDebt', 6]]
+let far = 0
+for (const s of idx.reits) {
+  const d = JSON.parse(await readFile(join(import.meta.dirname, '..', 'public', 'data', 'reits', `${s.ticker}.json`), 'utf8')) as ReitDetail
+  for (const [f, k] of WATCH) {
+    const xs = d.quarters.flatMap((q) => (q.d[f]?.v ? [{ q: q.label, v: q.d[f]!.v! }] : []))
+    if (xs.length < 4) continue
+    const med = xs.map((x) => Math.abs(x.v)).sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+    const bad = xs.filter((x) => Math.abs(x.v) > med * k)
+    if (bad.length) { far++; console.log(`  ${s.ticker.padEnd(6)} ${f.padEnd(13)} median ${med.toPrecision(4)}: ${bad.slice(0, 4).map((x) => `${x.q} ${x.v.toPrecision(4)}`).join(', ')}`) }
+  }
+}
+if (!far) console.log('  none')
 console.log('\nLeft out')
 for (const e of idx.excluded) console.log(`  ${e.ticker.padEnd(6)} ${e.name}: ${e.why}`)

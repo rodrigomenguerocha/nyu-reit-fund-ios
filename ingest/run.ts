@@ -5,6 +5,7 @@ import type { DataIndex, ReitDetail } from '../src/core/types.ts'
 import { buildReit, summarize, type CuratedFile, type ReleaseInput } from './build.ts'
 import { canReadDocuments, companyFacts, propertyOwners, releaseExhibits, submissions, type Filing } from './edgar.ts'
 import { get } from './http.ts'
+import { displayName } from './names.ts'
 import { providerChain, type PriceSeries } from './prices/index.ts'
 import { setTickers } from './prices/massive.ts'
 import { releaseMetrics } from './release.ts'
@@ -80,13 +81,13 @@ await pool(targets, 6, async (entry, i) => {
   try {
     const sub = await submissions(entry.cik, factsAge)
     const at = sub.info.tickers.indexOf(entry.ticker)
-    if (at < 0) { excluded.push({ ticker: entry.ticker, name: sub.info.name, why: `The SEC no longer lists this ticker (now ${sub.info.tickers.join(', ') || 'not traded'})` }); return }
+    if (at < 0) { excluded.push({ ticker: entry.ticker, name: displayName(sub.info.name), why: `The SEC no longer lists this ticker (now ${sub.info.tickers.join(', ') || 'not traded'})` }); return }
     const [facts, co, px] = await Promise.all([companyFacts(entry.cik, factsAge), entry.coCik ? companyFacts(entry.coCik, factsAge) : null, price(entry.ticker)])
     const rel = entry.category === 'equity' ? await releases(entry.cik, sub.filings) : []
     const cf = join(ROOT, 'data', 'curated', `${entry.ticker}.json`)
     const curated = existsSync(cf) ? (JSON.parse(await readFile(cf, 'utf8')) as CuratedFile) : undefined
     const store = new FactStore(facts.data, co?.data, new Set(sub.filings.map((f) => f.accn)))
-    const d = buildReit({ entry, name: sub.info.name, cik: entry.cik, exchange: sub.info.exchanges[at] ?? '', filings: sub.filings, store, factsCollectedAt: facts.collectedAt, price: px, releases: rel, now, ...(curated ? { curated } : {}) })
+    const d = buildReit({ entry, name: displayName(sub.info.name), cik: entry.cik, exchange: sub.info.exchanges[at] ?? '', filings: sub.filings, store, factsCollectedAt: facts.collectedAt, price: px, releases: rel, now, ...(curated ? { curated } : {}) })
     if (!d.quarterEnd) { excluded.push({ ticker: entry.ticker, name: d.name, why: 'No 10-Q or 10-K with structured data' }); return }
     if (days(d.quarterEnd, now) > 300) { excluded.push({ ticker: entry.ticker, name: d.name, why: `The last quarter with data is ${d.quarterLabel}, too old to compare with today's price` }); return }
     details.push(d)
@@ -109,7 +110,7 @@ if (!only) {
     await pool((await propertyOwners(frame, refresh ? 0 : 24 * 14)).filter((c) => !known.has(c)), 6, async (cik) => {
       const { info } = await submissions(cik, 24 * 30).catch(() => ({ info: null }))
       if (info?.sic === '6798' && info.exchanges.some((e) => /NYSE|Nasdaq/i.test(e ?? '')) && info.tickers.some((t) => !t.includes('-'))) {
-        excluded.push({ ticker: info.tickers[0]!, name: info.name, why: 'Files as a REIT but has no sector in ingest/universe.ts yet' })
+        excluded.push({ ticker: info.tickers[0]!, name: displayName(info.name), why: 'Files as a REIT but has no sector in ingest/universe.ts yet' })
       }
     })
   } catch (e) { console.warn(`Search for new REITs failed: ${(e as Error).message}`) }

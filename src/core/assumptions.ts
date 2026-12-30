@@ -38,7 +38,7 @@ export const CAP_RATE_GUIDE: Record<string, CapGuide> = {
   farmland: { label: 'Farmland', low: 0.03, ref: 0.0425, high: 0.055, fit: 'limited', fitNote: 'The value is in the land. Annual rent explains only part of the price.' },
   diversified: { label: 'Diversified', low: 0.06, ref: 0.0725, high: 0.09, fit: 'limited', fitNote: 'One cap rate blends property types with different risks.' },
   specialty: { label: 'Specialty', low: 0.06, ref: 0.075, high: 0.095, fit: 'limited', fitNote: 'Revenue includes services and operations on top of rent.' },
-  mortgage: { label: 'Mortgage REIT', low: 0, ref: 0, high: 0, fit: 'none', fitNote: 'The portfolio is credit, not property. Book value per share is the reference.' },
+  mortgage: { label: 'Mortgage REIT', low: 0, ref: 0, high: 0, fit: 'none', fitNote: 'The portfolio is mortgages, not property. Book value per share is the reference.' },
 }
 
 /** Property types on long leases, where straight-line rent makes GAAP NOI differ from cash NOI. */

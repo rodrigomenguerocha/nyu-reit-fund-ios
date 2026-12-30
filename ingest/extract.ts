@@ -60,6 +60,15 @@ export interface Built { v: number; parts: { p: Picked; sign: 1 | -1 }[]; note: 
 export type Attempt = { ok: true; b: Built } | { ok: false; why: string }
 
 export const flow = (s: FactStore, line: Line, end: string) => s.firstQuarter([...TAGS[line]], end)
+/**
+ * Real estate depreciation. Some companies tag the main line only in the cash flow statement and use a
+ * quarterly tag for office equipment. If the quarterly value is a fraction of the derived one, it is the wrong line.
+ */
+export function depreciationFor(s: FactStore, end: string): Picked | null {
+  const direct = flow(s, 'depreciation', end)
+  const main = s.quarter('DepreciationDepletionAndAmortization', end) ?? s.quarter('DepreciationAndAmortization', end)
+  return direct && main && direct.v > 0 && main.v > direct.v * 2 ? main : direct
+}
 export const stock = (s: FactStore, line: Line, end: string) => s.firstInstant([...TAGS[line]], end)
 
 const compose = (note: string, items: ([Picked | null, 1 | -1])[]): Built => {
@@ -96,7 +105,7 @@ export function noiCandidates(s: FactStore, end: string): { path: NoiPath; b: Bu
     add('direct', 'Total revenue minus property operating expenses', [[rev, 1], [pex, -1]])
   }
   const op = f('operatingIncome')
-  const dep = f('depreciation')
+  const dep = depreciationFor(s, end)
   const gains = f('gains')
   if (op && dep) {
     const base: ([Picked | null, 1 | -1])[] = [[op, 1], [dep, 1], [f('ga'), 1], [f('impairment'), 1]]

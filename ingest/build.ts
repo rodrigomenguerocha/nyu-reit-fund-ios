@@ -1,7 +1,8 @@
+import { guideFor } from '../src/core/assumptions.ts'
 import { computeAffo, computeFfo, growth, ratio } from '../src/core/ffo.ts'
 import type { Calc, Confidence, CuratedNotes, Datum, Method, PriceQuote, QuarterField, QuarterRow, ReitDetail, SourceRef } from '../src/core/types.ts'
 import { filingUrl, type Filing } from './edgar.ts'
-import { buildDebt, flow, noiCandidates, pickNoi, revenueFor, stock, type Built } from './extract.ts'
+import { buildDebt, depreciationFor, flow, noiCandidates, pickNoi, revenueFor, stock, type Built } from './extract.ts'
 import type { PriceSeries } from './prices/index.ts'
 import { acceptRow, type ReleaseMetrics } from './release.ts'
 import type { UniverseEntry } from './universe.ts'
@@ -51,10 +52,12 @@ export function buildReit(x: BuildInput): ReitDetail {
   const { store: st, cik } = x
   const splits = 'series' in x.price ? x.price.series.splits : []
   /** Splits after a filing leave older share counts on another basis. */
-  const splitFactor = (filed: string) => splits.filter((s) => s.d > filed).reduce((f, s) => f * s.ratio, 1)
+  const splitFactor = (filed: string) => splits.filter((s) => s.d > filed && s.d <= x.now.slice(0, 10)).reduce((f, s) => f * s.ratio, 1)
 
+  /** A filing repeats last year's figures, so name it by its own period and not by the fact's. */
+  const periodOf = new Map(x.filings.filter((f) => f.period).map((f) => [f.accn, f.period!]))
   const srcOf = (p: Picked): number[] => p.facts.map((f) => S.add({
-    kind: 'xbrl', label: `${quarterLabel(f.end)} ${f.form}`, concept: p.concept, form: f.form, accn: f.accn, filed: f.filed, url: filingUrl(cik, f.accn), collectedAt: x.factsCollectedAt,
+    kind: 'xbrl', label: `${quarterLabel(periodOf.get(f.accn) ?? f.end)} ${f.form}`, concept: p.concept, form: f.form, accn: f.accn, filed: f.filed, url: filingUrl(cik, f.accn), collectedAt: x.factsCollectedAt,
   }))
   const datum = (p: Picked | null, why: string, mul = 1): Datum =>
     p ? { v: p.v * mul, ...(p.start ? { start: p.start } : {}), end: p.end, m: p.derived ? 'derived' : 'reported', s: srcOf(p) } : { v: null, why }
@@ -67,6 +70,8 @@ export function buildReit(x: BuildInput): ReitDetail {
   const periodic = x.filings.filter((f) => /^10-[QK](\/A)?$/.test(f.form) && f.period)
   const ends = [...new Set(periodic.map((f) => f.period!))].sort().reverse().slice(0, HISTORY + 4)
   const conf = new Map<string, { c: Confidence; why: string }>()
+
+  const issues = new Map<string, string>()
 
   const row = (end: string): QuarterRow => {
     const d: QuarterRow['d'] = {}
@@ -81,7 +86,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     }
 
     d.netIncomeCommon = datum(flow(st, 'netIncomeCommon', end), 'Net income to common shareholders not found')
-    d.depreciationRE = datum(flow(st, 'depreciation', end), 'Depreciation not found')
+    d.depreciationRE = datum(depreciationFor(st, end), 'Depreciation not found')
     d.gainsRE = datum(flow(st, 'gains', end), 'No gain on sale reported in the period')
     d.impairmentRE = datum(flow(st, 'impairment', end), 'No impairment reported in the period')
     d.interestExpense = datum(flow(st, 'interest', end), 'Interest expense not found')
@@ -105,12 +110,18 @@ export function buildReit(x: BuildInput): ReitDetail {
         d.opUnits = { v: est * adj(bas), end, m: 'calculated', s: [...srcOf(opInc), ...srcOf(bas)], note: 'Estimated: income attributed to the units divided by earnings per share' }
       }
     }
+    // Partners take a large part of the income, but nothing says how many units they hold
+    const plq = flow(st, 'profitLoss', end), nic = flow(st, 'netIncomeCommon', end)
+    const partnerIncome = !d.opUnits && plq && nic && plq.concept === 'ProfitLoss' && Math.abs(plq.v) > 1e6 ? (plq.v - nic.v) / plq.v : 0
+    const unitsMissing = partnerIncome > 0.3 && partnerIncome < 1 && (stock(st, 'minority', end)?.v ?? 0) < 0
     d.opUnits ??= { v: null, why: 'Operating partnership units not identified in the structured data. If they exist, NAV per share is overstated' }
     const count = [d.dilutedShares, datum(bas, '', adj(bas)), d.commonShares].find((y) => y.v != null)
     const base = count?.v ?? null
-    if (base != null) {
+    let included = false
+    if (unitsMissing) d.totalUnits = { v: null, why: `Outside partners took ${Math.round(partnerIncome * 100)}% of the quarter's result, but the filing does not tag how many units they hold. Dividing by common shares alone would overstate value per share` }
+    else if (base != null) {
       const op = d.opUnits.v ?? 0
-      const included = dil && bas ? dil.v - bas.v > op * 0.6 / adj(bas) : false
+      included = dil && bas ? dil.v - bas.v > op * 0.6 / adj(bas) && dil.v > bas.v * 1.02 : false
       d.totalUnits = {
         v: included ? base : base + op, end, m: op && !included ? 'calculated' : (count!.m ?? 'reported'),
         s: [...new Set([...(count!.s ?? []), ...(op && !included ? d.opUnits.s ?? [] : [])])],
@@ -119,7 +130,11 @@ export function buildReit(x: BuildInput): ReitDetail {
     } else d.totalUnits = { v: null, why: 'Share count not found in XBRL' }
 
     // FFO
-    const opIncome = d.totalUnits.v != null && d.dilutedShares.v != null && d.totalUnits.v > d.dilutedShares.v * 1.0001 ? opInc?.v ?? null : null
+    // If the count includes the partnership units, the income that belongs to them has to be in the sum too
+    const mostlyUnits = !!(dil && bas && dil.v > bas.v * 1.1)
+    const counted = (included && (d.opUnits.v != null || mostlyUnits)) || (d.totalUnits.v != null && d.dilutedShares.v != null && d.totalUnits.v > d.dilutedShares.v * 1.0001)
+    const allPartners = included && mostlyUnits && plq?.concept === 'ProfitLoss' && nic ? plq.v - nic.v : null
+    const opIncome = counted ? opInc?.v ?? allPartners : null
     const ffo: Calc = isMortgage ? { value: null, reason: 'A mortgage REIT reports distributable earnings, not FFO' } : computeFfo({
       netIncomeCommon: d.netIncomeCommon.v, depreciationRE: d.depreciationRE.v, gainsRE: d.gainsRE.v, impairmentRE: d.impairmentRE.v, opUnitsIncome: opIncome,
     })
@@ -169,8 +184,16 @@ export function buildReit(x: BuildInput): ReitDetail {
     const min = stock(st, 'minority', end), opm = stock(st, 'opMinority', end)
     if (min && opm && opm.v < min.v) d.jvInterests = { v: min.v - opm.v, end, m: 'calculated', s: [...srcOf(min), ...srcOf(opm)], note: 'Noncontrolling interest minus the part held by operating partnership unitholders' }
     else if (d.opUnits.v != null && min) d.jvInterests = { v: null, why: 'The balance sheet mixes partners in ventures with operating partnership units, which are already in the share count' }
+    else if (min && min.v < 0) d.jvInterests = { v: null, why: 'Outside partners have a negative book value, which says nothing about what they are owed' }
     else d.jvInterests = datum(min, 'No outside partners reported')
     d.equityCommon = datum(stock(st, 'equity', end), 'Shareholders equity not found')
+    const eqInc = flow(st, 'equityIncome', end)
+    const jvIncome = d.jvInvestments.v == null && eqInc && plq && plq.v > 0 ? eqInc.v / plq.v : 0
+    if (jvIncome > 0.1) d.jvInvestments = { v: null, why: 'The company reports income from joint ventures but does not tag what its stakes are worth' }
+    if (!isMortgage) {
+      const issue = structureIssue({ jv: d.jvInvestments.v, partners: d.jvInterests.v, equity: d.equityCommon.v, debt: d.debt.v, jvIncome, unitsMissing: unitsMissing ? d.totalUnits.why! : null })
+      if (issue) issues.set(end, issue)
+    }
     const div = flow(st, 'dividend', end)
     d.dividendPerShare = datum(div, 'Declared dividend not found in XBRL', div ? 1 / adj(div) : 1)
 
@@ -188,6 +211,14 @@ export function buildReit(x: BuildInput): ReitDetail {
       if (a) d.affoPerShare = { v: a.nums[0]!, end, m: 'extracted', s: relSrc(a.label), note: 'Company definition' }
     }
 
+    // FFO calculated from consolidated statements is wrong when partners or joint ventures weigh too much
+    const issue = issues.get(end)
+    if (issue && d.ffoPerShare?.m === 'calculated') {
+      const why = `${issue}. The depreciation that belongs to them is not tagged, so a calculated FFO would be wrong`
+      d.ffoPerShare = { v: null, why }
+      if (d.affoPerShare?.m === 'calculated') d.affoPerShare = { v: null, why }
+    }
+
     // A value checked by hand has the last word
     const cur = x.curated?.quarters[end]
     if (cur) for (const [k, c] of Object.entries(cur) as [QuarterField, { v: number; doc: string; where: string; note?: string }][]) {
@@ -198,6 +229,14 @@ export function buildReit(x: BuildInput): ReitDetail {
       if (k === 'noi') conf.set(end, { c: 'high', why: prev?.v != null ? `Read from the company supplement. The automatic calculation was ${((prev.v / c.v - 1) * 100).toFixed(1)}% off` : 'Read from the company supplement' })
     }
     if (cur) for (const [k, why] of Object.entries(x.curated!.absent ?? {}) as [QuarterField, string][]) d[k] = { v: null, why }
+    // Capex checked by hand, but no AFFO in the company report: take one from the other
+    if (cur?.recurringCapex && !cur.affo && !cur.affoPerShare && d.ffo.v != null && d.totalUnits.v) {
+      const c = computeAffo({ ffo: d.ffo.v, recurringCapex: d.recurringCapex!.v, straightLineRent: 0 })
+      const units = cur.totalUnits?.v ?? d.totalUnits.v
+      const note = 'Estimated: FFO minus the capex the company reports. It does not publish AFFO'
+      d.affo = calc(c, [d.ffo, d.recurringCapex], end, note)
+      d.affoPerShare = d.affo.v != null ? { ...d.affo, v: d.affo.v / units } : d.affo
+    }
     if (cur && (cur.debt || cur.cash) && !cur.netDebt && d.debt.v != null && d.cash.v != null) {
       d.netDebt = { v: d.debt.v - d.cash.v, end, m: 'calculated', s: [...new Set([...(d.debt.s ?? []), ...(d.cash.s ?? [])])], note: 'Debt minus cash' }
     }
@@ -212,6 +251,9 @@ export function buildReit(x: BuildInput): ReitDetail {
   const from = all.findIndex((q) => q.d.revenue?.v != null || q.d.netIncomeCommon?.v != null)
   const qs = from < 0 ? all : all.slice(from)
   const q0 = qs[0]
+  const steady = guideFor(x.entry.capKey).fit === 'good'
+  checkHistory(qs, steady)
+  if (steady) for (const [end, why] of marginJumps(qs)) if (conf.has(end)) conf.set(end, { c: 'low', why })
   const none = (why: string): Datum => ({ v: null, why })
   const get = (k: QuarterField, i = 0): Datum => qs[i]?.d[k] ?? none(q0 ? 'Not available this quarter' : 'No 10-Q or 10-K with structured data')
   const sum4 = (k: QuarterField, i = 0): Datum => {
@@ -272,6 +314,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     unsecuredPct: comb(curUnsPct, [sec, uns], 'Unsecured debt over total debt'),
     ffoGrowthYoY: comb(growth(get('ffoPerShare').v, get('ffoPerShare', 4).v), [get('ffoPerShare'), get('ffoPerShare', 4)], 'FFO per share against the same quarter last year'),
     noiConfidence: noiQ.v == null ? null : c0?.c ?? null, noiConfidenceWhy: noiQ.v == null ? null : c0?.why ?? null,
+    structureIssue: x.curated || !q0 ? null : issues.get(q0.end) ?? null,
     sources: S.list,
     quarters: qs.slice(0, HISTORY).reverse(),
     priceHistory: weekly(pts),
@@ -279,6 +322,68 @@ export function buildReit(x: BuildInput): ReitDetail {
     filings: x.filings.filter((f) => /^10-[QK]/.test(f.form) || (f.form === '8-K' && f.items.includes('2.02'))).slice(0, 12).map(({ form, filed, period, accn, url }) => ({ form, filed, period, accn, url })),
     ...(x.curated?.notes ? { curated: x.curated.notes } : {}),
   }
+}
+
+/** Partners in consolidated ventures, or stakes in unconsolidated ones, above a tenth of the capital. */
+export function structureIssue(i: { jv: number | null; partners: number | null; equity: number | null; debt: number | null; jvIncome: number; unitsMissing: string | null }): string | null {
+  if (i.unitsMissing) return i.unitsMissing
+  const capital = (i.equity ?? 0) + (i.partners ?? 0) + (i.debt ?? 0)
+  if (capital <= 0) return null
+  const pct = (v: number) => `${Math.round((v / capital) * 100)}%`
+  if ((i.jv ?? 0) / capital > 0.1) return `Joint ventures are ${pct(i.jv!)} of the capital and enter at book value`
+  if ((i.partners ?? 0) / capital > 0.1) return `Outside partners hold ${pct(i.partners!)} of the capital, at book value`
+  if (i.jvIncome > 0.1) return `Joint ventures bring in ${Math.round(i.jvIncome * 100)}% of income, but the value of those stakes is not tagged`
+  return null
+}
+
+const PER_SHARE = ['ffoPerShare', 'coreFfoPerShare', 'affoPerShare', 'dividendPerShare'] as const
+/**
+ * Second look at the calculated history, newest quarter first. Two errors show up only next to the other
+ * quarters: a share count filed in the wrong unit, and a calculated FFO with a gain or charge nobody tagged.
+ */
+export function checkHistory(qs: QuarterRow[], steady: boolean) {
+  const auto = (d?: Datum) => d?.v != null && d.m !== 'curated' && d.m !== 'extracted'
+  const ref = qs.find((q) => q.d.totalUnits?.v)?.d.totalUnits?.v
+  if (ref) for (const q of qs) {
+    const u = q.d.totalUnits
+    if (!u?.v || (u.v < ref * 20 && u.v > ref / 20)) continue
+    const why = 'The share count of this quarter is more than 20 times away from the latest one, because of a unit error in the filing or of reverse splits since then'
+    q.d.totalUnits = { v: null, why }
+    for (const k of PER_SHARE) if (auto(q.d[k])) q.d[k] = { v: null, why }
+  }
+  // Hotels, timber and other seasonal businesses swing too much for this test
+  if (!steady) return
+  const v = qs.map((q) => (q.d.ffoPerShare?.v ?? null))
+  const calculated = qs.map((q) => q.d.ffoPerShare?.m === 'calculated')
+  qs.forEach((q, i) => {
+    const mine = v[i]
+    if (mine == null || !calculated[i]) return
+    const near = v.filter((n, k): n is number => n != null && k !== i && Math.abs(k - i) <= 4).sort((a, b) => a - b)
+    if (near.length < 3) return
+    const med = near[Math.floor((near.length - 1) / 2)]!
+    if (med <= 0 || (mine <= med * 1.4 && mine >= med * 0.6)) return
+    const why = `The calculation gives $${mine.toFixed(2)}, against about $${med.toFixed(2)} in nearby quarters. A gain or a charge that the company did not tag is the likely reason`
+    q.d.ffoPerShare = { v: null, why }
+    if (q.d.affoPerShare?.m === 'calculated') q.d.affoPerShare = { v: null, why }
+  })
+}
+
+/**
+ * Two calculations can agree and still both carry a gain nobody tagged. The NOI margin of a rental business
+ * barely moves from one quarter to the next, so a jump of more than six points means something else got in.
+ */
+export function marginJumps(qs: QuarterRow[]): Map<string, string> {
+  const out = new Map<string, string>()
+  const margin = qs.map((q) => (q.d.noi?.v != null && q.d.revenue?.v ? q.d.noi.v / q.d.revenue.v : null))
+  qs.forEach((q, i) => {
+    const mine = margin[i]
+    if (mine == null || q.d.noi?.m === 'curated') return
+    const near = margin.filter((n, k): n is number => n != null && k !== i && Math.abs(k - i) <= 6).sort((a, b) => a - b)
+    if (near.length < 3) return
+    const med = near[Math.floor((near.length - 1) / 2)]!
+    if (Math.abs(mine - med) > 0.06) out.set(q.end, `NOI is ${Math.round(mine * 100)}% of revenue this quarter, against about ${Math.round(med * 100)}% in the others. A gain or charge the company did not tag is the likely reason`)
+  })
+  return out
 }
 
 /** One close a week is enough for the chart and keeps the file small. */

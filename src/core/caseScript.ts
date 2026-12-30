@@ -1,4 +1,4 @@
-import { navPerShareDelta } from './nav.ts'
+import { computeNav, navPerShareDelta, premiumToNav } from './nav.ts'
 import type { ReitDetail } from './types.ts'
 import type { Valuation } from './valuation.ts'
 
@@ -9,6 +9,21 @@ const pct = (v: number, d = 1) => `${(Math.abs(v) * 100).toFixed(d)}%`
 export const quarterEn = (label: string | null) => {
   const m = label?.match(/^(\d)Q(\d\d)$/)
   return m ? `${['first', 'second', 'third', 'fourth'][Number(m[1]) - 1]}-quarter 20${m[2]}` : 'latest-quarter'
+}
+
+/** Premium to NAV after charging the cost that reported NOI leaves out, when there is one on file. */
+export function stressedPremium(r: ReitDetail, v: Valuation): number | null {
+  const t = r.curated?.stress
+  if (!t || v.inputs.noi === null) return null
+  return premiumToNav(r.price.close, computeNav({ ...v.inputs, noi: v.inputs.noi + t.noiQuarter * 4 }).navPerShare).value
+}
+
+/** Answer to the first objection a careful interviewer would raise. */
+export function followUp(r: ReitDetail, v: Valuation): string | null {
+  const p = stressedPremium(r, v)
+  const t = r.curated?.stress
+  if (t && p !== null) return `Is all of that NOI real? No. It comes before $${(Math.abs(t.noiQuarter) / 1e6).toFixed(1)} million a quarter of corporate property management. If I charge that, the stock trades ${pct(p)} ${p < 0 ? 'below' : 'above'} NAV.`
+  return r.curated?.pitch.followUp ?? null
 }
 
 /**

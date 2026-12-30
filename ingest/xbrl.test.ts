@@ -25,6 +25,26 @@ describe('quarters from XBRL', () => {
     expect(p.v).toBe(120)
     expect(p.derived).toBe(true)
   })
+  describe('share counts are averages, not flows', () => {
+    const W = 'WeightedAverageNumberOfDilutedSharesOutstanding'
+    it('weights the fourth quarter by days instead of subtracting', () => {
+      // 273 days at 100 and 92 days at 120 average 105.04 over the year
+      const year = (100 * 273 + 120 * 92) / 365
+      const p = store([f('2025-01-01', '2025-09-30', 100), f('2025-01-01', '2025-12-31', year)], W).quarter(W, '2025-12-31')!
+      expect(p.v).toBeCloseTo(120, 8)
+      expect(p.derived).toBe(true)
+    })
+    it('a flat share count stays flat', () => {
+      expect(store([f('2025-01-01', '2025-09-30', 100), f('2025-01-01', '2025-12-31', 100)], W).quarter(W, '2025-12-31')!.v).toBeCloseTo(100, 8)
+    })
+    it('works from the three standalone quarters too', () => {
+      const q = [f('2025-01-01', '2025-03-31', 100), f('2025-04-01', '2025-06-30', 100), f('2025-07-01', '2025-09-30', 100), f('2025-01-01', '2025-12-31', 100)]
+      expect(store(q, W).quarter(W, '2025-12-31')!.v).toBeCloseTo(100, 8)
+    })
+    it('refuses a jump that looks like a split', () => {
+      expect(store([f('2025-01-01', '2025-09-30', 100), f('2025-01-01', '2025-12-31', 1000)], W).quarter(W, '2025-12-31')).toBeNull()
+    })
+  })
   it('returns null when only the year-to-date value exists', () => {
     expect(store([f('2025-01-01', '2025-06-30', 210)]).quarter('X', '2025-06-30')).toBeNull()
   })

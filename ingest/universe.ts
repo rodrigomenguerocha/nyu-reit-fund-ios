@@ -68,6 +68,6 @@ export const UNIVERSE: UniverseEntry[] = [
   ...block('Specialty', 'Billboards', 'specialty', 'LAMR OUT'),
   ...block('Specialty', 'Records and data', 'specialty', 'IRM'),
   ...block('Specialty', 'Experiential and land', 'specialty', 'EPR SAFE MRP'),
-  ...block('Mortgage', 'Commercial credit', 'mortgage', 'STWD BXMT ABR LADR KREF TRTX RC FBRT BRSP CMTG NREF ACRE ACR LFT LOAN SACH SEVN REFI SUNS RPT', 'mortgage'),
-  ...block('Mortgage', 'Residential credit', 'mortgage', 'NLY AGNC RITM CIM MFA PMT DX ARR ORC EFC ADAM IVR CHMI MITT AOMR RWT', 'mortgage'),
+  ...block('Mortgage', 'Commercial mortgages', 'mortgage', 'STWD BXMT ABR LADR KREF TRTX RC FBRT BRSP CMTG NREF ACRE ACR LFT LOAN SACH SEVN REFI SUNS RPT', 'mortgage'),
+  ...block('Mortgage', 'Residential mortgages', 'mortgage', 'NLY AGNC RITM CIM MFA PMT DX ARR ORC EFC ADAM IVR CHMI MITT AOMR RWT', 'mortgage'),
 ]

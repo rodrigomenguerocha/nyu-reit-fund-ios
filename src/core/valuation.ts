@@ -66,6 +66,14 @@ export interface Valuation {
   priceToBook: Calc
 }
 
+/** Why a REIT should stay out of the rankings, or null if its discount can be compared with the others. */
+export function rankIssue(r: ReitSummary): string | null {
+  if (r.category !== 'equity') return 'Mortgage REIT'
+  if (guideFor(r.capKey).fit !== 'good') return 'A cap rate describes this business badly'
+  if (r.noiConfidence === null || r.noiConfidence === 'low') return 'Low-confidence NOI'
+  return r.structureIssue
+}
+
 /** Takes a REIT and the user's assumptions, returns the full valuation. */
 export function valueReit(r: ReitSummary, a: Assumptions): Valuation {
   const price = r.price.close
@@ -77,7 +85,9 @@ export function valueReit(r: ReitSummary, a: Assumptions): Valuation {
   }
   const skip = na('Mortgage REIT: the portfolio is credit, not property')
   const n = applicable ? computeNav(inputs) : { propertyValue: skip, nav: skip, navPerShare: skip }
-  const withWhy = (c: Calc): Calc => (c.value === null && c.reason === 'NOI unavailable' && noi.why ? na(noi.why) : c)
+  // Pass on the reason from the data instead of a generic one
+  const cause: Record<string, string | undefined> = { 'NOI unavailable': noi.why, 'Net debt unavailable': r.netDebt.why, 'Share count unavailable': r.units.why }
+  const withWhy = (c: Calc): Calc => (c.value === null && c.reason && cause[c.reason] ? na(cause[c.reason]!) : c)
 
   const marketCap: Calc = price == null ? na(r.price.why ?? 'Price unavailable') : r.units.v == null ? na(r.units.why ?? 'Share count unavailable') : { value: price * r.units.v }
   const senior = (r.bridge.preferred.v ?? 0) + (r.bridge.jvInterests.v ?? 0)

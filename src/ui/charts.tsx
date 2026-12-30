@@ -25,7 +25,7 @@ function niceTicks(lo: number, hi: number, n = 4): number[] {
 }
 
 export function Empty({ why }: { why: string }) {
-  return <div className="chart-empty"><p><strong>Sem gráfico aqui.</strong> {why}</p></div>
+  return <div className="chart-empty"><p><strong>Unavailable.</strong> {why}</p></div>
 }
 
 export interface Series { id: string; name: string; color: string; pts: { x: number; y: number }[]; dots?: boolean; line?: boolean }
@@ -36,6 +36,7 @@ interface LineProps {
   xFmt: (x: number) => string
   yFmt: (y: number) => string
   tipFmt?: (y: number) => string
+  tipX?: (x: number) => string
   hRef?: { y: number; label: string } | null
   vMarks?: { x: number; label: string }[]
   zero?: boolean
@@ -43,7 +44,7 @@ interface LineProps {
   endLabels?: boolean
 }
 
-export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = yFmt, hRef, vMarks = [], zero, label, endLabels }: LineProps) {
+export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = yFmt, tipX = xFmt, hRef, vMarks = [], zero, label, endLabels }: LineProps) {
   const [ref, w] = useWidth()
   const [hx, setHx] = useState<number | null>(null)
   const id = useId()
@@ -75,7 +76,7 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = y
         <ul className="legend">{series.map((s) => <li key={s.id}><i style={{ background: s.color }} className={s.dots && s.line === false ? 'key-dot' : 'key-line'} />{s.name}</li>)}</ul>
       )}
       <div className="chart-plot">
-        <svg width={w} height={height} role="img" aria-label={label} tabIndex={0} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHx(null)} onKeyDown={key} onBlur={() => setHx(null)}>
+        <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={label} tabIndex={0} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHx(null)} onKeyDown={key} onBlur={() => setHx(null)}>
           {niceTicks(y0, y1).map((t) => (
             <g key={t}><line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} className="grid" /><text x={m.l - 8} y={Y(t) + 4} textAnchor="end" className="tick">{yFmt(t)}</text></g>
           ))}
@@ -105,7 +106,7 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = y
         </svg>
         {hx !== null && (
           <div className="tip" id={id} style={X(hx) > w / 2 ? { right: w - X(hx) + 12 } : { left: X(hx) + 12 }}>
-            <div className="tip-x">{xFmt(hx)}</div>
+            <div className="tip-x">{tipX(hx)}</div>
             {series.map((s) => <div key={s.id} className="tip-row"><i style={{ background: s.color }} /><strong>{tipFmt(at(s, hx).y)}</strong><span>{s.name}</span></div>)}
             {hRef && <div className="tip-row"><i className="dash" /><span>{hRef.label}</span></div>}
           </div>
@@ -116,27 +117,27 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = y
 }
 
 export function SensitivityChart({ rows, price, capRate, implied, color = 'var(--accent)' }: { rows: { capRate: number; nav: number }[]; price: number | null; capRate: number; implied: number | null; color?: string }) {
-  if (rows.length < 2) return <Empty why="Sem NOI, dívida ou número de ações, não há NAV para variar." />
-  const marks = [{ x: capRate, label: `premissa ${fmtPct(capRate, 2)}` }]
-  if (implied !== null && Math.abs(implied - capRate) > 0.0004) marks.push({ x: implied, label: `mercado ${fmtPct(implied, 2)}` })
+  if (rows.length < 2) return <Empty why="Without NOI, debt or a share count there is no NAV to vary." />
+  const marks = [{ x: capRate, label: `you ${fmtPct(capRate, 2)}` }]
+  if (implied !== null && Math.abs(implied - capRate) > 0.0004) marks.push({ x: implied, label: `market ${fmtPct(implied, 2)}` })
   return (
     <LineChart
-      series={[{ id: 'nav', name: 'NAV por ação', color, pts: rows.map((r) => ({ x: r.capRate, y: r.nav })) }]}
+      series={[{ id: 'nav', name: 'NAV per share', color, pts: rows.map((r) => ({ x: r.capRate, y: r.nav })) }]}
       xTicks={rows.filter((r) => Math.abs((r.capRate * 200) % 1) < 1e-6 || Math.abs((r.capRate * 200) % 1) > 1 - 1e-6).map((r) => r.capRate)}
       xFmt={(x) => fmtPct(x, 2)} yFmt={(y) => fmtUsd(y, 0)} tipFmt={(y) => `${fmtUsd(y)}${price ? ` (${fmtSignedPct(price / y - 1)})` : ''}`}
-      hRef={price !== null ? { y: price, label: `preço ${fmtUsd(price)}` } : null} vMarks={marks} label="NAV por ação para cada cap rate, com o preço atual como referência"
+      hRef={price !== null ? { y: price, label: `price ${fmtUsd(price)}` } : null} vMarks={marks} label="NAV per share at each cap rate, with the current price as a reference line"
     />
   )
 }
 
-/** Colunas trimestrais de uma única medida. */
+/** Quarterly columns of a single measure. */
 export function Columns({ data, yFmt, tipFmt = yFmt, label, height = 190, why }: { data: { label: string; v: number | null }[]; yFmt: (v: number) => string; tipFmt?: (v: number) => string; label: string; height?: number; why: string }) {
   const [ref, w] = useWidth()
   const [h, setH] = useState<number | null>(null)
   const vals = data.map((d) => d.v).filter((v): v is number => v !== null)
   if (vals.length < 2) return <Empty why={why} />
-  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals)
-  const m = { t: 22, r: 4, b: 24, l: 50 }
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals) * 1.06
+  const m = { t: 22, r: 14, b: 24, l: 50 }
   const band = (w - m.l - m.r) / data.length
   const bw = Math.min(24, Math.max(4, band - 2 - band * 0.25))
   const Y = (v: number) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (height - m.t - m.b)
@@ -152,7 +153,7 @@ export function Columns({ data, yFmt, tipFmt = yFmt, label, height = 190, why }:
   return (
     <div className="chart" ref={ref}>
       <div className="chart-plot">
-        <svg width={w} height={height} role="img" aria-label={label} tabIndex={0} onPointerLeave={() => setH(null)} onBlur={() => setH(null)}
+        <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={label} tabIndex={0} onPointerLeave={() => setH(null)} onBlur={() => setH(null)}
           onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setH(Math.max(0, Math.min(data.length - 1, (h ?? data.length) + (e.key === 'ArrowLeft' ? -1 : 1)))) } }}>
           {niceTicks(lo, hi, 3).map((t) => <g key={t}><line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} className={t === 0 ? 'axis' : 'grid'} /><text x={m.l - 8} y={Y(t) + 4} textAnchor="end" className="tick">{yFmt(t)}</text></g>)}
           {data.map((d, i) => (
@@ -162,33 +163,35 @@ export function Columns({ data, yFmt, tipFmt = yFmt, label, height = 190, why }:
               {(data.length - 1 - i) % every === 0 && <text x={cx(i)} y={height - 7} textAnchor="middle" className="tick">{d.label}</text>}
             </g>
           ))}
-          {h === null && lastI >= 0 && <text x={Math.min(w - m.r, cx(lastI) + 24)} y={Math.max(12, Y(Math.max(0, data[lastI]!.v!)) - 7)} textAnchor="end" className="tick strong halo">{tipFmt(data[lastI]!.v!)}</text>}
+          {h === null && lastI >= 0 && <text x={Math.min(w - 2, cx(lastI) + 24)} y={Math.max(12, Y(Math.max(0, data[lastI]!.v!)) - 7)} textAnchor="end" className="tick strong halo">{tipFmt(data[lastI]!.v!)}</text>}
         </svg>
-        {cur && h !== null && <div className="tip" style={cx(h) > w / 2 ? { right: w - cx(h) + 10 } : { left: cx(h) + 10 }}><div className="tip-x">{cur.label}</div><div className="tip-row"><strong>{cur.v === null ? 'indisponível' : tipFmt(cur.v)}</strong></div></div>}
+        {cur && h !== null && <div className="tip" style={cx(h) > w / 2 ? { right: w - cx(h) + 10 } : { left: cx(h) + 10 }}><div className="tip-x">{cur.label}</div><div className="tip-row"><strong>{cur.v === null ? 'unavailable' : tipFmt(cur.v)}</strong></div></div>}
       </div>
     </div>
   )
 }
 
 export function PriceVsNav({ price, nav, capRate }: { price: { d: string; c: number }[]; nav: { end: string; v: number }[]; capRate: number }) {
-  if (price.length < 10) return <Empty why="A fonte de preços não devolveu histórico para este ticker." />
+  if (price.length < 10) return <Empty why="The price source returned no history for this ticker." />
   const t = (d: string) => Date.parse(d)
   const first = t(price[0]!.d)
   const pts = nav.filter((n) => t(n.end) >= first)
-  const years = [...new Set(price.map((p) => p.d.slice(0, 4)))].map((y) => t(`${y}-01-01`)).filter((x) => x >= first)
+  const last = t(price.at(-1)!.d)
+  const starts = [...new Set(price.map((p) => p.d.slice(0, 4)))].flatMap((y) => ['01', '04', '07', '10'].map((mo) => t(`${y}-${mo}-01`))).filter((x) => x >= first && x <= last)
+  const tick = (x: number) => { const d = new Date(x); return d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC', ...(x === starts[0] ? { year: 'numeric' as const } : {}) }) }
   return (
     <LineChart
       series={[
-        { id: 'p', name: 'Preço da ação', color: 'var(--ink-soft)', pts: price.map((p) => ({ x: t(p.d), y: p.c })) },
-        ...(pts.length ? [{ id: 'n', name: `NAV por ação a ${fmtPct(capRate, 2)}`, color: 'var(--accent)', pts: pts.map((n) => ({ x: t(n.end), y: n.v })), dots: true }] : []),
+        { id: 'p', name: 'Share price', color: 'var(--ink-soft)', pts: price.map((p) => ({ x: t(p.d), y: p.c })) },
+        ...(pts.length ? [{ id: 'n', name: `NAV per share at ${fmtPct(capRate, 2)}`, color: 'var(--accent)', pts: pts.map((n) => ({ x: t(n.end), y: n.v })), dots: true }] : []),
       ]}
-      xTicks={years} xFmt={(x) => (years.includes(x) ? new Date(x).getUTCFullYear().toString() : fmtDate(new Date(x).toISOString()))} yFmt={(y) => fmtUsd(y, 0)} tipFmt={(y) => fmtUsd(y)}
-      label="Preço da ação e NAV por ação estimado ao longo do tempo"
+      xTicks={starts} xFmt={tick} tipX={(x) => fmtDate(new Date(x).toISOString())} yFmt={(y) => fmtUsd(y, 0)} tipFmt={(y) => fmtUsd(y)}
+      label="Share price and estimated NAV per share over time"
     />
   )
 }
 
-/** Barras horizontais: uma medida, um item por linha, cor por empresa. */
+/** Horizontal bars: one measure, one company per row, color by company. */
 export function Bars({ rows, f }: { rows: { id: string; label: string; v: number | null; color: string; why?: string }[]; f: (v: number) => string }) {
   const vals = rows.map((r) => r.v).filter((v): v is number => v !== null)
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals)
@@ -201,7 +204,7 @@ export function Bars({ rows, f }: { rows: { id: string; label: string; v: number
           <span className="hbar-track">
             {r.v !== null && <span className="hbar-fill" style={{ left: `${((Math.min(0, r.v) - lo) / span) * 100}%`, width: `${(Math.abs(r.v) / span) * 100}%`, background: r.color, borderRadius: r.v >= 0 ? '0 4px 4px 0' : '4px 0 0 4px' }} />}
           </span>
-          <span className={`hbar-v ${r.v === null ? 'num-na' : ''}`} title={r.v === null ? r.why : undefined}>{r.v === null ? 'n/d' : f(r.v)}</span>
+          <span className={`hbar-v ${r.v === null ? 'num-na' : ''}`} title={r.v === null ? r.why : undefined}>{r.v === null ? 'n/a' : f(r.v)}</span>
         </li>
       ))}
     </ul>

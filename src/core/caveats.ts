@@ -28,6 +28,7 @@ export function caveatsFor(r: ReitSummary, a: Assumptions): Caveat[] {
   if (r.bridge.jvInvestments.v || r.bridge.jvInterests.v) out.push({ id: 'jv', title: 'Joint ventures need a pro rata adjustment', text: 'The clean approach adds the company\'s share of each venture\'s NOI and debt. Here the stakes enter at book value, which is usually below market.', effect: 'understates' })
   out.push({ id: 'ga', title: 'Corporate overhead is not capitalized', text: 'Head office salaries and public company costs are not in NOI. Some analysts deduct them from value.', effect: 'inflates' })
   if (r.units.note?.includes('not identified')) out.push({ id: 'units', title: 'Operating partnership units may be missing', text: 'The structured filing does not show these units. If they exist, more owners share the same value.', effect: 'inflates' })
+  if (r.structureIssue) out.push({ id: 'structure', title: 'Ownership is not clear in the data', text: `${r.structureIssue.replace(/\.$/, '')}. Treat the NAV as rough. This REIT stays out of the rankings.`, effect: 'unclear' })
   if (r.noiConfidence === 'low') out.push({ id: 'noi', title: 'Low-confidence NOI', text: `${r.noiConfidenceWhy ?? 'The calculation relies on a single accounting path'}. Enter the NOI from the company supplement in the "My NOI" field.`, effect: 'unclear' })
   if (g.fitNote) out.push({ id: 'fit', title: 'A cap rate describes only part of this business', text: g.fitNote, effect: 'unclear' })
   return out

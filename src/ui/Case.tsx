@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
-import { oralPitch } from '../core/caseScript.ts'
+import { followUp, oralPitch, stressedPremium } from '../core/caseScript.ts'
 import { caveatsFor } from '../core/caveats.ts'
 import { fmtDate, fmtMult, fmtNum, fmtPct, fmtPctAbs, fmtSignedPct, fmtUsd } from '../core/format.ts'
 import { computeNav, navPerShareDelta, premiumToNav } from '../core/nav.ts'
@@ -10,7 +10,8 @@ import { Failure, Loading } from './App.tsx'
 import { Empty, LineChart } from './charts.tsx'
 import { CapRuler, Gap, Segmented } from './controls.tsx'
 import { useReits } from './data.ts'
-import { PriceLine, Section, SourcesSection } from './Reit.tsx'
+import { Evidence } from './Evidence.tsx'
+import { Caveats, LocalNav, PriceLine, Section, SourcesSection } from './Reit.tsx'
 import { Num } from './Source.tsx'
 import { assumptionsFor, set, setCap, useStore } from './store.ts'
 import { Bridge, SensitivityTable } from './valuationParts.tsx'
@@ -23,93 +24,117 @@ export function Case({ ix }: { ix: DataIndex }) {
   const have = PAIR.filter((t) => ix.reits.some((r) => r.ticker === t))
   const d = useReits([...have])
   const s = useStore()
-  if (have.length < 2) return <Failure title="O case precisa de CUZ e ESS">{ix.dataset === 'example' ? 'Os dados de exemplo usam empresas fictícias, então esta tela só funciona com dados reais.' : 'Uma das duas não está na base.'} Rode <code>npm run data -- --tickers=CUZ,ESS</code> e recarregue.</Failure>
+  if (have.length < 2) return <Failure title="This case needs CUZ and ESS">{ix.dataset === 'example' ? 'The example data uses made-up companies, so this page only works with real data.' : 'One of them is missing from the data.'} Run <code>npm run data</code> and reload.</Failure>
   const bad = have.find((t) => d[t]?.state === 'error')
-  if (bad) { const e = d[bad]; return <Failure title={`Não foi possível carregar ${bad}`} {...(e?.state === 'error' ? { retry: e.retry } : {})}>Confira o servidor e tente de novo.</Failure> }
-  if (have.some((t) => d[t]?.state !== 'ready')) return <Loading what="Carregando Cousins e Essex" />
-  const items = have.map<Item>((t) => { const x = d[t] as { state: 'ready'; data: ReitDetail }; const a = assumptionsFor(x.data, s); return { r: x.data, a, v: valueReit(x.data, a), color: COLOR[t]!, short: x.data.curated?.pitch.short.split(' ')[0] ?? t } })
+  if (bad) { const e = d[bad]; return <Failure title={`${bad} did not load`} {...(e?.state === 'error' ? { retry: e.retry } : {})}>Check the server and try again.</Failure> }
+  if (have.some((t) => d[t]?.state !== 'ready')) return <Loading what="Loading Cousins and Essex" />
+  const items = have.map<Item>((t) => { const x = d[t] as { state: 'ready'; data: ReitDetail }; const a = assumptionsFor(x.data, s); return { r: x.data, a, v: valueReit(x.data, a), color: COLOR[t]!, short: x.data.curated?.pitch.short ?? t } })
   return <CaseView items={items} basis={s.basis} />
 }
+
+const NAV: [string, string][] = [['overview', 'Overview'], ['math', 'NAV math'], ['evidence', 'Cap rates'], ['sensitivity', 'Sensitivity'], ['points', 'Pros and cons'], ['pitch', 'Pitch'], ['gaps', 'Gaps']]
 
 function CaseView({ items, basis }: { items: Item[]; basis: 'quarter' | 'ltm' }) {
   const shift = (bps: number) => items.forEach((x) => setCap(x.r.ticker, Math.round((x.a.capRate + bps / 1e4) * 1e5) / 1e5))
   const reset = () => set((s) => { const caps = { ...s.caps }; items.forEach((x) => delete caps[x.r.ticker]); return { caps, customOn: { ...s.customOn, CUZ: false, ESS: false } } })
+  const both = (f: (x: Item) => ReactNode) => <div className="duo">{items.map((x) => <div key={x.r.ticker} className="duo-col"><h3 className="co"><i style={{ background: x.color }} />{x.short}<small>{x.r.ticker}</small></h3>{f(x)}</div>)}</div>
   return (
-    <article className="case">
-      <header className="page-head case-head">
-        <div><h1>Cousins ou Essex</h1><p>Mesma conta, mesmas regras, números do trimestre mais recente de cada uma. A resposta depende do cap rate que você defender.</p></div>
-        <button className="btn btn-main no-print" onClick={() => print()}>Exportar PDF</button>
-      </header>
+    <>
+      <LocalNav name="Cousins vs. Essex" items={NAV}><button className="btn btn-main" onClick={() => print()}>Export PDF</button></LocalNav>
+      <article className="wrap case">
+        <header className="page-head" id="overview">
+          <h1>Cousins or Essex?</h1>
+          <p>Same math, same rules, each company's {items[0]!.r.quarterLabel} numbers. The answer depends on the cap rate you are willing to defend.</p>
+          <p className="print-only fine">Assumptions: {items.map((x) => `${x.r.ticker} at ${fmtPct(x.a.capRate, 2)}, price ${fmtUsd(x.r.price.close)} on ${fmtDate(x.r.price.date)}, balance sheet of ${fmtDate(x.r.quarterEnd)}`).join('; ')}. NOI basis: {basis === 'quarter' ? 'quarter times four' : 'last twelve months'}.</p>
+        </header>
 
-      <div className="case-ctl no-print">
-        <Segmented label="Base de NOI" value={basis} onChange={(b) => set({ basis: b, customOn: {} })} options={[{ v: 'quarter', label: 'Trimestre × 4' }, { v: 'ltm', label: 'Doze meses' }]} />
-        <div className="shift-both"><span>Mover os dois</span><button className="btn" onClick={() => shift(-25)}>−25 bps</button><button className="btn" onClick={() => shift(25)}>+25 bps</button><button className="link" onClick={reset}>Restaurar</button></div>
-      </div>
+        <div className="case-ctl no-print">
+          <Segmented label="NOI basis" value={basis} onChange={(b) => set({ basis: b, customOn: {} })} options={[{ v: 'quarter', label: 'Quarter × 4' }, { v: 'ltm', label: 'Last 12 months' }]} />
+          <div className="shift-both"><span>Move both</span><button className="btn" onClick={() => shift(-25)}>−25 bps</button><button className="btn" onClick={() => shift(25)}>+25 bps</button><button className="link" onClick={reset}>Reset</button></div>
+        </div>
 
-      <section className="duo" aria-label="Resumo das duas empresas">
-        {items.map((x) => (
-          <div className="panel duo-card" key={x.r.ticker}>
-            <h2><i style={{ background: x.color }} /><Link href={`/reit/${x.r.ticker}`}>{x.r.curated?.pitch.short ?? x.r.name}</Link><span>{x.r.ticker}</span></h2>
-            <PriceLine r={x.r} />
-            <div className="duo-nav"><div><span className="hero-label">NAV por ação</span><strong>{fmtUsd(x.v.navPerShare.value)}</strong></div><Gap c={x.v.premium} size="lg" /></div>
-            <CapRuler r={x.r} cap={x.a.capRate} implied={x.v.impliedCap} premium={x.v.premium} />
-            <dl className="mini-facts">
-              <div><dt>FFO por ação, {x.r.quarterLabel}</dt><dd><Num d={x.r.ffoPerShareQ} f={fmtUsd} title="FFO por ação" sources={x.r.sources} /></dd></div>
-              <div><dt>Core FFO por ação</dt><dd><Num d={x.r.coreFfoPerShareQ} f={fmtUsd} title="Core FFO por ação" sources={x.r.sources} /></dd></div>
-              <div><dt>Preço sobre FFO</dt><dd>{fmtMult(x.v.pFfo.value)}</dd></div>
-              <div><dt>Dividend yield</dt><dd>{fmtPct(x.v.dividendYield.value)}</dd></div>
-              <div><dt>NOI nas mesmas propriedades</dt><dd><Num d={x.r.sameStoreNoiGrowth} f={fmtSignedPct} title="NOI nas mesmas propriedades" sources={x.r.sources} /></dd></div>
-              <div><dt>Ocupação</dt><dd><Num d={x.r.occupancy} f={fmtPct} title="Ocupação" sources={x.r.sources} /></dd></div>
-              <div><dt>Dívida líquida sobre EBITDAre</dt><dd><Num d={x.r.netDebtToEbitdare} f={fmtMult} title="Alavancagem" sources={x.r.sources} /></dd></div>
-            </dl>
-          </div>
-        ))}
-      </section>
+        <section className="duo" aria-label="Both companies at a glance">
+          {items.map((x) => (
+            <div className="card duo-card" key={x.r.ticker}>
+              <h2><i style={{ background: x.color }} /><Link href={`/reit/${x.r.ticker}`}>{x.short}</Link><span>{x.r.ticker}</span></h2>
+              <PriceLine r={x.r} />
+              <div className="duo-nav"><div><span className="hero-label">NAV per share</span><strong>{fmtUsd(x.v.navPerShare.value)}</strong></div><Gap c={x.v.premium} size="lg" /></div>
+              <CapRuler r={x.r} cap={x.a.capRate} implied={x.v.impliedCap} premium={x.v.premium} />
+              <dl className="mini-facts">
+                <div><dt>FFO per share, {x.r.quarterLabel}</dt><dd><Num d={x.r.ffoPerShareQ} f={fmtUsd} title="FFO per share" sources={x.r.sources} /></dd></div>
+                <div><dt>Core FFO per share, {x.r.quarterLabel}</dt><dd><Num d={x.r.coreFfoPerShareQ} f={fmtUsd} title="Core FFO per share" sources={x.r.sources} /></dd></div>
+                <div><dt>AFFO per share, {x.r.quarterLabel}</dt><dd><Num d={x.r.affoPerShareQ} f={fmtUsd} title="AFFO per share" sources={x.r.sources} /></dd></div>
+                <div><dt>Price to FFO</dt><dd>{fmtMult(x.v.pFfo.value)}</dd></div>
+                <div><dt>Dividend yield</dt><dd>{fmtPct(x.v.dividendYield.value)}</dd></div>
+                <div><dt>Same-property NOI growth</dt><dd><Num d={x.r.sameStoreNoiGrowth} f={fmtSignedPct} title="Same-property NOI growth" sources={x.r.sources} /></dd></div>
+                <div><dt>Occupancy</dt><dd><Num d={x.r.occupancy} f={fmtPct} title="Occupancy" sources={x.r.sources} /></dd></div>
+                <div><dt>Net debt to EBITDAre</dt><dd><Num d={x.r.netDebtToEbitdare} f={fmtMult} title="Net debt to EBITDAre" sources={x.r.sources} /></dd></div>
+                <div><dt>Average debt maturity</dt><dd><Num d={x.r.debtMaturityYears} f={(y) => (y === null ? 'n/a' : `${fmtNum(y, 1)} years`)} title="Average debt maturity" sources={x.r.sources} /></dd></div>
+              </dl>
+            </div>
+          ))}
+        </section>
 
-      <Thesis items={items} />
+        <Thesis items={items} />
 
-      <Section title="A conta das duas, linha por linha" sub="Clique em um número para abrir o filing."><div className="duo">{items.map((x) => <div key={x.r.ticker}><h3 className="co"><i style={{ background: x.color }} />{x.r.ticker}</h3><Bridge r={x.r} v={x.v} a={x.a} /></div>)}</div></Section>
+        <Section id="math" title="Both NAVs, line by line" sub="Click a number to open the filing.">{both((x) => <div className="card"><Bridge r={x.r} v={x.v} a={x.a} /></div>)}</Section>
 
-      <Section title="Sensibilidade lado a lado" sub="O gráfico usa a mesma escala para as duas: quanto o preço está acima ou abaixo do NAV em cada cap rate. Onde a linha cruza o zero está o cap rate que o mercado precifica.">
-        <Crossing items={items} />
-        <div className="duo">{items.map((x) => <div key={x.r.ticker}><h3 className="co"><i style={{ background: x.color }} />{x.r.ticker}</h3><SensitivityTable v={x.v} r={x.r} /></div>)}</div>
-      </Section>
+        <Section id="evidence" title="What supports each cap rate" sub="Deals the companies have done or disclosed, and what your cap rate says each building is worth.">{both((x) => <Evidence r={x.r} v={x.v} />)}</Section>
 
-      <Section title="Pontos fortes, pontos fracos e riscos">
-        <div className="duo">{items.map((x) => <div key={x.r.ticker} className="swr"><h3 className="co"><i style={{ background: x.color }} />{x.r.ticker}</h3>{x.r.curated ? <><Points t="Pontos fortes" p={x.r.curated.strengths} /><Points t="Pontos fracos" p={x.r.curated.weaknesses} /><Points t="Riscos" p={x.r.curated.risks} /></> : <Empty why="Falta o arquivo de notas conferidas em data/curated." />}</div>)}</div>
-      </Section>
+        <Section id="sensitivity" title="How much room for error" sub="Both companies on one scale: how far the price is above or below NAV as the cap rate moves away from your assumption. Where a line crosses zero, the market agrees with you.">
+          <div className="card"><Crossing items={items} /></div>
+          {both((x) => <div className="card"><SensitivityTable v={x.v} r={x.r} /></div>)}
+        </Section>
 
-      <Section title="Defesa oral em inglês" sub="Três frases por empresa, reescritas com as premissas desta tela. Ajuste o cap rate antes de decorar.">
-        <div className="duo">{items.map((x) => <Script key={x.r.ticker} x={x} />)}</div>
-      </Section>
+        <Section id="points" title="Strengths, weaknesses, risks">
+          {both((x) => (x.r.curated ? <div className="card swr"><Points t="Strengths" p={x.r.curated.strengths} /><Points t="Weaknesses" p={x.r.curated.weaknesses} /><Points t="Risks" p={x.r.curated.risks} /></div> : <Empty why="The hand-checked notes in data/curated are missing." />))}
+        </Section>
 
-      <Section title="Furos que o entrevistador pode cobrar">
-        <div className="duo">{items.map((x) => <div key={x.r.ticker}><h3 className="co"><i style={{ background: x.color }} />{x.r.ticker}</h3><ul className="caveats one">{caveatsFor(x.r, x.a).map((c) => <li key={c.id}><h3>{c.title}</h3><p>{c.text}</p></li>)}</ul></div>)}</div>
-      </Section>
+        <Section id="pitch" title="Say it out loud" sub="Three sentences per company, rewritten from the assumptions on this page. Settle the cap rate before you memorize them.">
+          <div className="duo">{items.map((x) => <Script key={x.r.ticker} x={x} />)}</div>
+        </Section>
 
-      <div className="duo">{items.map((x) => <div key={x.r.ticker}><h3 className="co"><i style={{ background: x.color }} />{x.r.ticker}</h3><SourcesSection r={x.r} /></div>)}</div>
-      <p className="print-only fine">Premissas: {items.map((x) => `${x.r.ticker} a ${fmtPct(x.a.capRate, 2)}, preço de ${fmtUsd(x.r.price.close)} em ${fmtDate(x.r.price.date)}, balanço de ${fmtDate(x.r.quarterEnd)}`).join('; ')}. Base de NOI: {basis === 'quarter' ? 'trimestre vezes quatro' : 'doze meses'}.</p>
-    </article>
+        <Section id="gaps" title="Questions they may ask" sub="Every one of these is a real gap in the math above.">{both((x) => <Caveats list={[...(x.r.curated?.gaps ?? []), ...caveatsFor(x.r, x.a)]} />)}</Section>
+
+        <Section id="sources" title="Sources">{both((x) => <SourcesSection r={x.r} bare />)}</Section>
+      </article>
+    </>
   )
 }
 
-/** A opinião do sistema, sempre condicionada ao cap rate. */
+/** The system's view, always conditional on the cap rate. */
 function Thesis({ items }: { items: Item[] }) {
   const ok = items.filter((x) => x.v.premium.value !== null && x.v.impliedCap.value !== null)
-  if (ok.length < 2) return <Empty why="Falta NOI, dívida ou preço de uma das empresas, então não há como comparar as teses." />
+  if (ok.length < 2) return <Empty why="NOI, debt or price is missing for one of them, so the two cannot be compared." />
   const rank = [...ok].sort((a, b) => a.v.premium.value! - b.v.premium.value!)
   const best = rank[0]!, other = rank[1]!
-  const cush = (x: Item) => Math.round((x.v.impliedCap.value! - x.a.capRate) * 1e4)
-  const bp = best.v.premium.value!
-  const flip = (x: Item) => fmtPct(x.v.impliedCap.value!, 2)
+  const bp = best.v.premium.value!, op = other.v.premium.value!
+  const side = (p: number) => `${fmtPctAbs(p, 0)} ${p < 0 ? 'below' : 'above'} NAV`
+  const d = navPerShareDelta(best.v.inputs, 25).value
+  const stressed = (x: Item) => stressedPremium(x.r, x.v)
+  const bestAfter = stressed(best)
+  const fragile = bestAfter !== null && op - bp > 0.02 && op - bestAfter < 0.02
   return (
-    <section className="thesis" aria-label="Tese">
-      <h2>{bp < -0.03 ? <>Com estas premissas, a tese mais forte é comprar {best.short}.</> : bp > 0.03 ? <>Com estas premissas, nenhuma das duas está barata.</> : <>Com estas premissas, {best.short} está perto do NAV e {other.short} está acima.</>}</h2>
-      <p>{best.short} negocia {fmtPctAbs(bp, 0)} {bp < 0 ? 'abaixo' : 'acima'} do NAV a {fmtPct(best.a.capRate, 2)}, e {other.short} {fmtPctAbs(other.v.premium.value!, 0)} {other.v.premium.value! < 0 ? 'abaixo' : 'acima'} a {fmtPct(other.a.capRate, 2)}.</p>
-      <p className="thesis-if"><strong>A tese depende da premissa de cap rate.</strong> {items.map((x) => {
-        const c = cush(x)
-        return c > 0 ? `${x.short} só está barata se os imóveis valerem menos de ${flip(x)} de cap rate: a margem de erro é de ${c} pontos-base.` : `${x.short} só fica barata se você aceitar um cap rate abaixo de ${flip(x)}, ${Math.abs(c)} pontos-base menor que o assumido.`
-      }).join(' ')} {(() => { const d = navPerShareDelta(best.v.inputs, 25).value; return d !== null && best.r.price.close ? `Em ${best.short}, 25 pontos-base mudam o NAV em ${fmtUsd(Math.abs(d))}, ou ${fmtPct(Math.abs(d) / best.r.price.close)} do preço.` : '' })()}</p>
+    <section className="thesis" aria-label="Thesis">
+      <h2>{bp < -0.03 && fragile ? <>On these assumptions, {best.short} looks cheaper. One cost erases that lead.</> : bp < -0.03 ? <>On these assumptions, {best.short} is the better buy.</> : bp > 0.03 ? <>On these assumptions, neither one is cheap.</> : <>On these assumptions, {best.short} trades near NAV{op > 0.03 ? <> and {other.short} above it</> : null}.</>}</h2>
+      <p>{best.short} trades {side(bp)} at {fmtPct(best.a.capRate, 2)}. {other.short} trades {side(op)} at {fmtPct(other.a.capRate, 2)}.</p>
+      <div className="thesis-if">
+        <h3>The thesis stands or falls on the cap rate</h3>
+        {items.map((x) => {
+          const imp = x.v.impliedCap.value!, c = Math.round((imp - x.a.capRate) * 1e4)
+          return <p key={x.r.ticker}><b>{x.short}.</b> {c > 0 ? `Cheap only if its buildings are worth a cap rate below ${fmtPct(imp, 2)}. You have ${c} basis points of room.` : c < 0 ? `Cheap only if you accept a cap rate below ${fmtPct(imp, 2)}, which is ${Math.abs(c)} basis points under your assumption.` : 'Priced exactly at your cap rate.'}</p>
+        })}
+        {items.map((x) => {
+          const t = x.r.curated?.stress
+          const p = stressed(x)
+          if (!t) return null
+          const rival = items.find((y) => y !== x)!
+          const rp = rival.v.premium.value
+          if (p === null || rp === null) return null
+          return <p key={`s-${x.r.ticker}`} className="thesis-test"><b>The test that matters for {x.short}.</b> {t.text} (<a href={t.url} target="_blank" rel="noreferrer">{t.source}</a>). Charge it, and {x.short} goes from {side(x.v.premium.value!)} to {fmtPctAbs(p, 1)} {p < 0 ? 'below' : 'above'}. {rival.short} is at {fmtPctAbs(rp, 1)} {rp < 0 ? 'below' : 'above'}{Math.abs(p - rp) < 0.02 && x.v.premium.value! < rp - 0.02 ? ', so the gap between the two all but disappears' : ''}.</p>
+        })}
+        {d !== null && best.r.price.close && <p>At {best.short}, 25 basis points move NAV by {fmtUsd(Math.abs(d))} a share, or {fmtPct(Math.abs(d) / best.r.price.close)} of the price.</p>}
+      </div>
     </section>
   )
 }
@@ -124,24 +149,25 @@ function Crossing({ items }: { items: Item[] }) {
     return out
   }
   const series = items.map((x) => ({ id: x.r.ticker, name: x.r.ticker, color: x.color, pts: pts(x) })).filter((s) => s.pts.length > 1)
-  if (!series.length) return <Empty why="Sem NAV calculado para nenhuma das duas." />
-  return <LineChart series={series} endLabels zero height={300} xTicks={[-150, -100, -50, 0, 50, 100, 150]} xFmt={(b) => (b === 0 ? 'premissa' : `${b > 0 ? '+' : '−'}${fmtNum(Math.abs(b), b % 1 ? 1 : 0)} bps`)} yFmt={(y) => fmtSignedPct(y, 0)} tipFmt={(y) => `${fmtPctAbs(y)} ${y < 0 ? 'abaixo' : 'acima'} do NAV`} hRef={{ y: 0, label: 'preço igual ao NAV' }} label="Prêmio ou desconto sobre o NAV conforme o cap rate se afasta da premissa" />
+  if (!series.length) return <Empty why="NAV could not be calculated for either company." />
+  return <LineChart series={series} zero height={320} xTicks={[-150, -100, -50, 0, 50, 100, 150]} xFmt={(b) => (b === 0 ? 'you' : `${b > 0 ? '+' : '−'}${fmtNum(Math.abs(b), b % 1 ? 1 : 0)} bps`)} yFmt={(y) => fmtSignedPct(y, 0)} tipFmt={(y) => `${fmtPctAbs(y)} ${y < 0 ? 'below' : 'above'} NAV`} hRef={{ y: 0, label: 'price equals NAV' }} label="Premium or discount to NAV as the cap rate moves away from the assumption" />
 }
 
 const Points = ({ t, p }: { t: string; p: CuratedPoint[] }) => (
-  <div className="points"><h4>{t}</h4><ul>{p.map((x) => <li key={x.text}>{x.text}{x.url && <> <a href={x.url} target="_blank" rel="noreferrer">{x.source ?? 'fonte'}</a></>}</li>)}</ul></div>
+  <div className="points"><h4>{t}</h4><ul>{p.map((x) => <li key={x.text}>{x.text}{x.url && <> <a href={x.url} target="_blank" rel="noreferrer">{x.source ?? 'source'}</a></>}</li>)}</ul></div>
 )
 
 function Script({ x }: { x: Item }) {
   const lines = oralPitch(x.r, x.v, x.a.basis)
+  const push = followUp(x.r, x.v)
   const [done, setDone] = useState(false)
-  if (!lines.length) return <Empty why="Sem NAV ou preço, não há defesa para montar." />
+  if (!lines.length) return <Empty why="Without a NAV or a price there is nothing to defend." />
   const copy = () => navigator.clipboard?.writeText(lines.join(' ')).then(() => { setDone(true); setTimeout(() => setDone(false), 1800) }, () => {})
   return (
-    <div className="script panel" lang="en"><h3 className="co"><i style={{ background: x.color }} />{x.r.curated?.pitch.short ?? x.r.name}</h3>
+    <div className="card script"><h3 className="co"><i style={{ background: x.color }} />{x.short}<small>{x.r.ticker}</small></h3>
       <ol>{lines.map((l) => <li key={l}>{l}</li>)}</ol>
-      <button className="btn no-print" lang="pt-BR" onClick={copy}>{done ? 'Copiado' : 'Copiar'}</button>
+      {push && <div className="push"><h4>If they push back</h4><p>{push}</p></div>}
+      <button className="btn no-print" onClick={copy}>{done ? 'Copied' : 'Copy'}</button>
     </div>
   )
 }
-

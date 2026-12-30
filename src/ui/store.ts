@@ -7,7 +7,7 @@ export type Theme = 'system' | 'light' | 'dark'
 interface State {
   theme: Theme
   basis: 'quarter' | 'ltm'
-  /** Deslocamento de todos os cap rates de referência, em pontos-base */
+  /** Shift applied to every reference cap rate, in basis points */
   shiftBps: number
   caps: Record<string, number>
   customNoi: Record<string, number>
@@ -23,7 +23,7 @@ let state: State = (() => {
 const subs = new Set<() => void>()
 export function set(patch: Partial<State> | ((s: State) => Partial<State>)) {
   state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) }
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* navegação privada */ }
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* private browsing */ }
   subs.forEach((f) => f())
 }
 export const useStore = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state)

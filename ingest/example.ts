@@ -17,7 +17,7 @@ for (let y = 2020; y <= 2026; y++) for (const md of ['03-31', '06-30', '09-30', 
 const startOf = (e: string) => `${e.slice(0, 5)}${{ '03': '01', '06': '04', '09': '07', '12': '10' }[e.slice(5, 7)]}-01`
 
 interface Spec { e: UniverseEntry; name: string; rev: number; margin: number; growth: number; debt: number; shares: number; price: number; noDebt?: boolean; noExpenses?: boolean }
-const u = (ticker: string, sector: string, subsector: string, capKey: string, category: 'equity' | 'mortgage' = 'equity'): UniverseEntry => ({ ticker, sector, subsector, capKey, category })
+const u = (ticker: string, sector: string, subsector: string, capKey: string, category: 'equity' | 'mortgage' = 'equity'): UniverseEntry => ({ cik: 0, ticker, sector, subsector, capKey, category })
 const SPECS: Spec[] = [
   { e: u('XOFA', 'Office', 'Example', 'office-sunbelt'), name: 'Example Office A', rev: 240e6, margin: 0.66, growth: 0.012, debt: 3.1e9, shares: 168e6, price: 27 },
   { e: u('XRES', 'Residential', 'Example', 'multifamily-coastal'), name: 'Example Apartments B', rev: 470e6, margin: 0.7, growth: 0.009, debt: 6.6e9, shares: 66e6, price: 262 },

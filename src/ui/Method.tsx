@@ -1,32 +1,34 @@
 import { CAP_RATE_GUIDE } from '../core/assumptions.ts'
 import { fmtDate, fmtPct } from '../core/format.ts'
 import type { DataIndex } from '../core/types.ts'
+import { priceName } from './App.tsx'
 
 export function Method({ ix }: { ix: DataIndex }) {
   const eq = ix.reits.filter((r) => r.category === 'equity')
   const noi = eq.filter((r) => r.noi.quarterAnnualized.v !== null)
   const by = (c: string) => noi.filter((r) => r.noiConfidence === c).length
   return (
-    <article className="method">
-      <header className="page-head"><h1>Método</h1><p>Como cada número é feito, de onde vem e onde pode falhar.</p></header>
-      <section><h2>NAV por ação</h2>
-        <p>O valor dos imóveis é o NOI anual dividido pelo cap rate. Dele sai a dívida líquida, entram outros ativos (participações em joint ventures, obras e terrenos), saem outros passivos (ações preferenciais, minoritários e contas a pagar), e o resultado é dividido pelas ações diluídas mais as units da operating partnership.</p>
-        <p className="formula">NAV por ação = (NOI ÷ cap rate − dívida líquida + outros ativos − outros passivos) ÷ (ações diluídas + units)</p></section>
-      <section><h2>Cap rate implícito</h2>
-        <p>É a mesma conta de trás para frente: qual cap rate faria o NAV igualar o preço da ação.</p>
-        <p className="formula">Cap implícito = NOI ÷ (preço × ações e units + dívida líquida + outros passivos − outros ativos)</p>
-        <p>Se o implícito está acima do que você acha justo, a ação está com desconto. Se está abaixo, está com prêmio.</p></section>
+    <article className="wrap method">
+      <header className="page-head"><h1>Method</h1><p>How each number is made, where it comes from and where it can fail.</p></header>
+      <section><h2>NAV per share</h2>
+        <p>Property value is annual NOI divided by the cap rate. Net debt comes off. Other assets go in: joint venture stakes, projects and land. Other liabilities come out: preferred stock, outside partners and payables. What is left is divided by diluted shares plus operating partnership units.</p>
+        <p className="formula">NAV per share = (NOI ÷ cap rate − net debt + other assets − other liabilities) ÷ (diluted shares + units)</p></section>
+      <section><h2>Implied cap rate</h2>
+        <p>The same math in reverse: the cap rate at which NAV would equal the share price.</p>
+        <p className="formula">Implied cap rate = NOI ÷ (price × shares and units + net debt + other liabilities − other assets)</p>
+        <p>If it is above the cap rate you think is fair, the stock trades at a discount. If it is below, at a premium.</p></section>
       <section><h2>NOI</h2>
-        <p>NOI não é uma métrica contábil oficial e não vem pronto nos dados da SEC. O sistema o calcula por até três caminhos: receita menos despesas dos imóveis; resultado operacional mais depreciação e despesas corporativas; e lucro líquido somando de volta juros, depreciação e o que não é operação. A confiança é alta quando dois caminhos diferem em até 4%, média até 10% e baixa quando não concordam ou só existe um.</p>
-        {noi.length > 0 && <p>Hoje, {noi.length} de {eq.length} equity REITs têm NOI calculado: {by('alta')} com confiança alta, {by('média')} média e {by('baixa')} baixa.</p>}</section>
-      <section><h2>FFO, Core FFO e AFFO</h2>
-        <p>FFO segue a definição da Nareit: lucro aos acionistas mais depreciação imobiliária e impairment, menos ganhos com venda de imóveis. Quando o release de resultados traz o FFO por ação, o valor reportado substitui o calculado, desde que os dois sejam compatíveis. Core FFO e AFFO usam a definição de cada empresa, então não são perfeitamente comparáveis entre si.</p></section>
-      <section><h2>Cap rates de referência</h2>
-        <p>São premissas deste sistema, não dados de mercado. Servem de ponto de partida e devem ser trocadas pela sua leitura de transações recentes.</p>
-        <table className="sens caps"><thead><tr><th scope="col">Tipo de imóvel</th><th scope="col">Faixa</th><th scope="col">Referência</th></tr></thead>
-          <tbody>{Object.entries(CAP_RATE_GUIDE).filter(([, g]) => g.fit !== 'não se aplica').map(([k, g]) => <tr key={k}><th scope="row">{g.label}{g.fitNote && <small>{g.fitNote}</small>}</th><td>{fmtPct(g.low, 2)} a {fmtPct(g.high, 2)}</td><td>{fmtPct(g.ref, 2)}</td></tr>)}</tbody></table></section>
-      <section><h2>Dados</h2>
-        <p>Demonstrações financeiras vêm do SEC EDGAR, com número de protocolo e link para o documento original. Preços vêm de {ix.priceProvider ?? 'uma fonte gratuita'}, com atraso de até um dia. Última coleta: {fmtDate(ix.generatedAt)}. Quando um número não existe ou não passa na checagem, a tela mostra indisponível e o motivo.</p></section>
+        <p>NOI is not an official accounting measure and the SEC data does not include it. It is calculated up to three ways: revenue minus property expenses; operating income plus depreciation and overhead; and net income with interest, depreciation and non-operating items added back. Confidence is high when two of them agree within 4%, medium within 10%, and low when they disagree or only one is possible.</p>
+        {noi.length > 0 && <p>Today {noi.length} of {eq.length} equity REITs have a calculated NOI: {by('high')} high confidence, {by('medium')} medium and {by('low')} low. Cousins and Essex use the NOI they report, checked by hand.</p>}
+        <p>This NOI is GAAP. It includes straight-line rent, so for long leases it runs above cash NOI, and the reference cap rates are set a little higher to match.</p></section>
+      <section><h2>FFO, Core FFO and AFFO</h2>
+        <p>FFO follows the Nareit definition: net income to common shareholders plus real estate depreciation and impairment, minus gains on property sales. When an earnings release gives FFO per share, that number replaces the calculated one, as long as the two are compatible. Core FFO and AFFO use each company's own definition, so they do not compare perfectly across companies.</p></section>
+      <section><h2>Reference cap rates</h2>
+        <p>These are assumptions of this system, not market data. They are a starting point. Replace them with your own reading of recent sales.</p>
+        <div className="card"><table className="sens caps"><thead><tr><th scope="col">Property type</th><th scope="col">Range</th><th scope="col">Reference</th></tr></thead>
+          <tbody>{Object.entries(CAP_RATE_GUIDE).filter(([, g]) => g.fit !== 'none').map(([k, g]) => <tr key={k}><th scope="row">{g.label}{g.fitNote && <small>{g.fitNote}</small>}</th><td>{fmtPct(g.low, 2)} to {fmtPct(g.high, 2)}</td><td>{fmtPct(g.ref, 2)}</td></tr>)}</tbody></table></div></section>
+      <section><h2>Data</h2>
+        <p>Financial statements come from SEC EDGAR, with the accession number and a link to the original filing. Prices come from {priceName(ix)} and are up to one trading day old. Last collected {fmtDate(ix.generatedAt)}. When a number does not exist or fails a check, the screen says unavailable and gives the reason.</p></section>
     </article>
   )
 }

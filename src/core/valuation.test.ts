@@ -13,7 +13,7 @@ export const reit = (over: Partial<ReitSummary> = {}): ReitSummary => ({
   bookPerShare: d(8), ffoPerShareQ: d(0.25), ffoPerShareLtm: d(1), coreFfoPerShareQ: d(null), coreFfoPerShareLtm: d(null),
   affoPerShareQ: d(null), affoPerShareLtm: d(0.8), dividendAnnual: d(0.5), noiGrowthYoY: d(0.02), sameStoreNoiGrowth: d(null), occupancy: d(null),
   leasingSpread: d(null), debtMaturityYears: d(null), netDebtToEbitdare: d(6), interestCoverage: d(3), unsecuredPct: d(0.8), ffoGrowthYoY: d(0.03),
-  noiConfidence: 'high', noiConfidenceWhy: null, sources: [], ...over,
+  noiConfidence: 'high', noiConfidenceWhy: null, structureIssue: null, sources: [], ...over,
 })
 const a: Assumptions = { capRate: 0.05, basis: 'quarter', customNoi: null, include: DEFAULT_INCLUDE }
 

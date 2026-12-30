@@ -70,6 +70,8 @@ export class FactStore {
 
   /** Flow for the quarter ending at `end`. Uses the quarterly value, or year to date minus the previous year to date. */
   quarter(tag: string, end: string): Picked | null {
+    // A share count is an average, so year to date minus the previous year to date means nothing
+    if (/^WeightedAverage/.test(tag)) return this.averageQuarter(tag, end)
     const all = this.list(tag).filter((x) => x.start)
     const direct = all.filter((x) => near(x.end, end) && between(days(x.start!, x.end), 80, 100)).at(-1)
     if (direct) return { v: direct.val, start: direct.start, end, derived: false, concept: tag, facts: [direct] }
@@ -83,6 +85,29 @@ export class FactStore {
         const qs = all.filter((x) => between(days(x.start!, x.end), 80, 100) && x.start! >= shift(y.start!, -6) && x.end < shift(y.end, -60))
         if (qs.length === 3) return { v: y.val - qs.reduce((t, q) => t + q.val, 0), start: qs[2]!.end, end, derived: true, concept: tag, facts: [y, ...qs] }
       }
+    }
+    return null
+  }
+
+  /**
+   * Average for the quarter ending at `end`. The full year is the day-weighted mean of its parts, so
+   * the fourth quarter is (year × its days − nine months × its days) ÷ days left.
+   */
+  private averageQuarter(tag: string, end: string): Picked | null {
+    const all = this.list(tag).filter((x) => x.start)
+    const len = (x: Fact) => days(x.start!, x.end) + 1
+    const direct = all.filter((x) => near(x.end, end) && between(len(x), 80, 101)).at(-1)
+    if (direct) return { v: direct.val, start: direct.start, end, derived: false, concept: tag, facts: [direct] }
+    const ytd = all.filter((x) => near(x.end, end) && len(x) > 101 && len(x) < 381).sort((a, b) => len(a) - len(b))
+    for (const y of ytd) {
+      const prior = all.filter((x) => near(x.start!, y.start!) && between(days(x.end, y.end), 80, 100)).at(-1)
+      const qs = all.filter((x) => between(len(x), 80, 101) && x.start! >= shift(y.start!, -6) && x.end < shift(y.end, -60))
+      const parts = prior ? [prior] : between(len(y), 355, 376) && qs.length === 3 ? qs : null
+      if (!parts) continue
+      const left = len(y) - parts.reduce((t, x) => t + len(x), 0)
+      const v = (y.val * len(y) - parts.reduce((t, x) => t + x.val * len(x), 0)) / left
+      // A split between the two filings, or a unit slip, shows up as a jump no issuance explains
+      if (left > 0 && v > y.val * 0.5 && v < y.val * 2) return { v, start: parts.at(-1)!.end, end, derived: true, concept: tag, facts: [y, ...parts] }
     }
     return null
   }
