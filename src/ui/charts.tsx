@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { fmtDate, fmtPct, fmtSignedPct, fmtUsd } from '../core/format.ts'
+import { fmtPct, fmtSignedPct, fmtUsd } from '../core/format.ts'
 
 export function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
@@ -24,6 +24,9 @@ export function niceTicks(lo: number, hi: number, n = 4): number[] {
   return out
 }
 
+/** Decimals the axis needs, so that a line at 22.5 is never labeled 23. */
+export const tickDigits = (ticks: number[]) => [0, 1, 2].find((d) => ticks.every((t) => Math.abs(t * 10 ** d - Math.round(t * 10 ** d)) < 1e-6)) ?? 2
+
 export function Empty({ why }: { why: string }) {
   return <div className="chart-empty"><p><strong>Unavailable.</strong> {why}</p></div>
 }
@@ -34,7 +37,7 @@ interface LineProps {
   height?: number
   xTicks: number[]
   xFmt: (x: number) => string
-  yFmt: (y: number) => string
+  yFmt: (y: number, digits: number) => string
   tipFmt?: (y: number) => string
   tipX?: (x: number) => string
   hRef?: { y: number; label: string } | null
@@ -44,7 +47,7 @@ interface LineProps {
   endLabels?: boolean
 }
 
-export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = yFmt, tipX = xFmt, hRef, vMarks = [], zero, label, endLabels }: LineProps) {
+export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = (y) => yFmt(y, 2), tipX = xFmt, hRef, vMarks = [], zero, label, endLabels }: LineProps) {
   const [ref, w] = useWidth()
   const [hx, setHx] = useState<number | null>(null)
   const id = useId()
@@ -77,8 +80,8 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = y
       )}
       <div className="chart-plot">
         <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={label} tabIndex={0} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHx(null)} onKeyDown={key} onBlur={() => setHx(null)}>
-          {niceTicks(y0, y1).map((t) => (
-            <g key={t}><line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} className="grid" /><text x={m.l - 8} y={Y(t) + 4} textAnchor="end" className="tick">{yFmt(t)}</text></g>
+          {niceTicks(y0, y1).map((t, _, all) => (
+            <g key={t}><line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} className="grid" /><text x={m.l - 8} y={Y(t) + 4} textAnchor="end" className="tick">{yFmt(t, tickDigits(all))}</text></g>
           ))}
           {xTicks.filter((_, i) => i % every === 0).map((t) => <text key={t} x={X(t)} y={height - 8} textAnchor={X(t) < m.l + 16 ? 'start' : X(t) > w - m.r - 16 ? 'end' : 'middle'} className="tick">{xFmt(t)}</text>)}
           {vMarks.filter((v) => v.x >= x0 && v.x <= x1).map((v, i, a) => {
@@ -124,7 +127,7 @@ export function SensitivityChart({ rows, price, capRate, implied, color = 'var(-
     <LineChart
       series={[{ id: 'nav', name: 'NAV per share', color, pts: rows.map((r) => ({ x: r.capRate, y: r.nav })) }]}
       xTicks={rows.filter((r) => Math.abs((r.capRate * 200) % 1) < 1e-6 || Math.abs((r.capRate * 200) % 1) > 1 - 1e-6).map((r) => r.capRate)}
-      xFmt={(x) => fmtPct(x, 2)} yFmt={(y) => fmtUsd(y, 0)} tipFmt={(y) => `${fmtUsd(y)}${price ? ` (${fmtSignedPct(price / y - 1)})` : ''}`}
+      xFmt={(x) => fmtPct(x, 2)} yFmt={fmtUsd} tipFmt={(y) => `${fmtUsd(y)}${price ? ` (${fmtSignedPct(price / y - 1)})` : ''}`}
       hRef={price !== null ? { y: price, label: `price ${fmtUsd(price)}` } : null} vMarks={marks} label="NAV per share at each cap rate, with the current price as a reference line"
     />
   )
@@ -168,26 +171,6 @@ export function Columns({ data, yFmt, tipFmt = yFmt, label, height = 190, why }:
         {cur && h !== null && <div className="tip" style={cx(h) > w / 2 ? { right: w - cx(h) + 10 } : { left: cx(h) + 10 }}><div className="tip-x">{cur.label}</div><div className="tip-row"><strong>{cur.v === null ? 'unavailable' : tipFmt(cur.v)}</strong></div></div>}
       </div>
     </div>
-  )
-}
-
-export function PriceVsNav({ price, nav, capRate }: { price: { d: string; c: number }[]; nav: { end: string; v: number }[]; capRate: number }) {
-  if (price.length < 10) return <Empty why="The price source returned no history for this ticker." />
-  const t = (d: string) => Date.parse(d)
-  const first = t(price[0]!.d)
-  const pts = nav.filter((n) => t(n.end) >= first)
-  const last = t(price.at(-1)!.d)
-  const starts = [...new Set(price.map((p) => p.d.slice(0, 4)))].flatMap((y) => ['01', '04', '07', '10'].map((mo) => t(`${y}-${mo}-01`))).filter((x) => x >= first && x <= last)
-  const tick = (x: number) => { const d = new Date(x); return d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC', ...(x === starts[0] ? { year: 'numeric' as const } : {}) }) }
-  return (
-    <LineChart
-      series={[
-        { id: 'p', name: 'Share price', color: 'var(--ink-soft)', pts: price.map((p) => ({ x: t(p.d), y: p.c })) },
-        ...(pts.length ? [{ id: 'n', name: `NAV per share at ${fmtPct(capRate, 2)}`, color: 'var(--accent)', pts: pts.map((n) => ({ x: t(n.end), y: n.v })), dots: true }] : []),
-      ]}
-      xTicks={starts} xFmt={tick} tipX={(x) => fmtDate(new Date(x).toISOString())} yFmt={(y) => fmtUsd(y, 0)} tipFmt={(y) => fmtUsd(y)}
-      label="Share price and estimated NAV per share over time"
-    />
   )
 }
 

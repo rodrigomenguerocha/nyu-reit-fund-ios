@@ -23,6 +23,7 @@ export const CAP_RATE_GUIDE: Record<string, CapGuide> = {
   sfr: { label: 'Single-family rentals', low: 0.05, ref: 0.055, high: 0.0625, fit: 'good' },
   mh: { label: 'Manufactured housing', low: 0.045, ref: 0.0525, high: 0.0625, fit: 'good' },
   industrial: { label: 'Industrial', low: 0.0475, ref: 0.055, high: 0.065, fit: 'good' },
+  'cold-storage': { label: 'Cold storage', low: 0.0475, ref: 0.055, high: 0.065, fit: 'limited', fitNote: 'NOI mixes rent with handling and other warehouse services. This starting point is the one for ordinary warehouses, which is probably too low here and makes the NAV too high.' },
   'shopping-center': { label: 'Shopping centers', low: 0.0575, ref: 0.065, high: 0.0775, fit: 'good' },
   mall: { label: 'Malls and outlets', low: 0.06, ref: 0.07, high: 0.09, fit: 'good' },
   netlease: { label: 'Net lease', low: 0.06, ref: 0.0675, high: 0.0775, fit: 'good' },

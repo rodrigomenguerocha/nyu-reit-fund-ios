@@ -122,7 +122,10 @@ export function noiCandidates(s: FactStore, end: string): { path: NoiPath; b: Bu
   return out
 }
 
-export interface NoiPick { b: Built; confidence: Confidence; why: string }
+/** Same key in two quarters means the same accounting lines were read the same way. */
+export const noiKey = (c: { path: NoiPath; b: Built }) => (c.path === 'direct' ? `direct:${c.b.parts.map((x) => x.sign + x.p.concept).join()}` : `${c.path}:${c.b.note}`)
+
+export interface NoiPick { path: NoiPath; b: Built; confidence: Confidence; why: string }
 
 /** Picks NOI by agreement between different paths. */
 export function pickNoi(c: ReturnType<typeof noiCandidates>, revenue: number | null): NoiPick | { fail: string } {
@@ -139,11 +142,11 @@ export function pickNoi(c: ReturnType<typeof noiCandidates>, revenue: number | n
   }
   if (best && best.gap <= 0.1) {
     const pick = order[best.a.path] <= order[best.b.path] ? best.a : best.b
-    return { b: pick.b, confidence: best.gap <= 0.04 ? 'high' : 'medium', why: `Two independent calculations (${best.a.path} and ${best.b.path}) differ by ${(best.gap * 100).toFixed(1)}%` }
+    return { path: pick.path, b: pick.b, confidence: best.gap <= 0.04 ? 'high' : 'medium', why: `Two independent calculations (${best.a.path} and ${best.b.path}) differ by ${(best.gap * 100).toFixed(1)}%` }
   }
   const pick = [...plausible].sort((a, b) => order[a.path] - order[b.path])[0]!
   const paths = new Set(plausible.map((x) => x.path)).size
-  return { b: pick.b, confidence: 'low', why: paths > 1 ? 'The calculation paths do not agree. Check the filing' : `Only one calculation path is available (${pick.path})` }
+  return { path: pick.path, b: pick.b, confidence: 'low', why: paths > 1 ? 'The calculation paths do not agree. Check the filing' : `Only one calculation path is available (${pick.path})` }
 }
 
 /**

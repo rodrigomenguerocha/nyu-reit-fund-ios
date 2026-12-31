@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Datum, QuarterRow } from '../src/core/types.ts'
-import { checkHistory, marginJumps, structureIssue } from './build.ts'
+import { checkHistory, marginJumps, settleNoi, structureIssue, type NoiReadings } from './build.ts'
 import { depreciationFor } from './extract.ts'
 import { FactStore, type Fact } from './xbrl.ts'
 
@@ -42,6 +42,24 @@ describe('NOI margin', () => {
   it('accepts normal movement and figures checked by hand', () => {
     expect(marginJumps([n('d', 77), n('c', 71), n('b', 75), n('a', 75)]).size).toBe(0)
     expect(marginJumps([n('d', 90, 'curated'), n('c', 75), n('b', 75), n('a', 75)]).size).toBe(0)
+  })
+})
+
+describe('one reading of NOI for the whole history', () => {
+  // Each quarter: the NOI it picked, then every reading available
+  const run = (rows: [string, string, Record<string, number>][], steady = true) => {
+    const qs = rows.map(([end, key, all]) => ({ end, label: end, d: { noi: { v: all[key]!, m: 'calculated' }, revenue: { v: 100 } } }) as unknown as QuarterRow)
+    const readings = new Map<string, NoiReadings<number>>(rows.map(([end, key, all]) => [end, { key, all: Object.entries(all).map(([k, v]) => ({ key: k, v, of: v })) }]))
+    return Object.fromEntries([...settleNoi(qs, readings, steady)].map(([end, x]) => [end, x.of]))
+  }
+  it('moves older quarters to the lines used in the latest one', () => {
+    expect(run([['e', 'direct', { direct: 79, net: 82 }], ['d', 'net', { direct: 78, net: 90 }], ['c', 'net', { direct: 77, net: 92 }], ['b', 'direct', { direct: 78, net: 111 }], ['a', 'direct', { direct: 78, net: 81 }]])).toEqual({ d: 78, c: 77 })
+  })
+  it('corrects the latest quarter when another reading is in line with the history', () => {
+    expect(run([['e', 'net', { net: 17, direct: 30 }], ['d', 'direct', { net: 26, direct: 31 }], ['c', 'direct', { net: 30, direct: 32 }], ['b', 'direct', { net: 31, direct: 32 }], ['a', 'direct', { net: 23, direct: 32 }]])).toEqual({ e: 30 })
+  })
+  it('changes nothing when no other reading fits', () => {
+    expect(run([['e', 'net', { net: 90, op: 87 }], ['d', 'net', { net: 71 }], ['c', 'net', { net: 75 }], ['b', 'net', { net: 75 }], ['a', 'net', { net: 72 }]])).toEqual({})
   })
 })
 

@@ -20,7 +20,7 @@ The browser opens at `http://localhost:5173`. The repository already carries a d
 What you can do on screen:
 
 - **List.** Search, filter by property type, sort, and click the colored badge to switch it between price change, price vs. NAV, implied cap rate, dividend yield and market cap. "Add" on a company page puts it in My REITs, saved in your browser.
-- **Company page.** Price chart with your NAV as a dashed line, then the NAV math line by line. Move the cap rate and everything follows.
+- **Company page.** Price and NAV per share on one chart, from one month to two years. NAV moves on the day each 10-Q or 10-K came out. Then the NAV math line by line. Move the cap rate and everything follows.
 - **Compare.** Any two to five REITs, side by side. The choice is in the address, so you can send the link.
 - **Acronyms.** Point at one, or tap it on a phone, to see what it means.
 
@@ -30,6 +30,7 @@ What you can do on screen:
 | `npm test` | Runs the tests |
 | `npm run build` | Type checks and writes a static site to `dist/` |
 | `npm run site` | Builds the public site into `docs/`, which GitHub Pages serves |
+| `npm run data -- --offline` | Rebuilds every file from the cache, with nothing downloaded |
 | `npm run data:prices` | Refreshes prices only |
 | `npm run data` | Refreshes filings and prices, then rebuilds every company |
 | `npm run data:audit` | Prints coverage and suspicious numbers |
@@ -104,10 +105,12 @@ NOI can be the latest quarter times four, the last twelve months, or your own fi
 The accounting data has traps, and a wrong NAV is worse than no NAV. The pipeline does this:
 
 - NOI is calculated by two routes. If they disagree, or if the NOI margin jumps more than six points from the company's own history, confidence drops to low.
+- Every quarter reads NOI from the same accounting lines as the latest one, when they exist, so growth and the NAV line compare like with like. A quarter that still stands out is left off the NAV line, and the page says why.
+- The NAV line uses one cap rate, yours, on every date. It shows what changed in the company, not what buyers were paying at the time.
 - FFO is dropped when outside partners own a large share and the company does not tag the adjustment, or when the result is far from neighboring quarters.
 - A stock with no close for more than a week is marked as stopped and leaves the ranking. In this snapshot: AHT, CHMI, LXP and SITC.
 - Share counts are dropped when operating partnership units are missing and matter.
-- The ranking in Market overview uses only companies that pass every check. In this snapshot that is 31 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
+- The ranking in Market overview uses only companies that pass every check. In this snapshot that is 32 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
 
 ## Check the math by hand
 
@@ -116,7 +119,7 @@ The accounting data has traps, and a wrong NAV is worse than no NAV. The pipelin
 ## Limits
 
 - Joint ventures, development and land enter at book value. Debt is not marked to market.
-- One cap rate per property type is a rough tool. It works poorly for hotels, towers, data centers, timber and healthcare operators, and those stay out of the ranking.
-- 70 of the 147 equity REITs have a low-confidence NOI, because they tag too little detail or because the calculation does not agree with itself. Five have none. The audit lists them.
+- One cap rate per property type is a rough tool. It works poorly for hotels, towers, data centers, cold storage, timber and healthcare operators, and those stay out of the ranking.
+- 67 of the 147 equity REITs have a low-confidence NOI, because they tag too little detail or because the calculation does not agree with itself. Five have none. The audit lists them.
 - Prices are end-of-day.
 - Mortgage REITs are listed separately and use book value per share, since a cap rate means nothing for a loan portfolio.

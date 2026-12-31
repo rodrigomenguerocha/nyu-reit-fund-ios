@@ -8,7 +8,7 @@ export type Theme = 'system' | 'light' | 'dark'
 export type Shown = 'change' | 'premium' | 'implied' | 'yield' | 'mcap'
 export type SortBy = 'mcap' | 'ticker' | 'shown'
 interface State {
-  v: 2
+  v: 3
   theme: Theme
   /** REITs the user follows, in the order they were added */
   mine: string[]
@@ -20,6 +20,8 @@ interface State {
   sort: SortBy
   /** Period of the price chart */
   range: Range
+  /** NAV drawn next to the price */
+  navLine: boolean
   basis: 'quarter' | 'ltm'
   /** Shift applied to every reference cap rate, in basis points */
   shiftBps: number
@@ -30,13 +32,14 @@ interface State {
 }
 export type Range = '1M' | '3M' | '6M' | 'YTD' | '1Y' | '2Y'
 const KEY = 'reit-nav'
-const initial: State = { v: 2, theme: 'dark', mine: [], picked: [], list: 'all', shown: 'change', sort: 'mcap', range: '6M', basis: 'quarter', shiftBps: 0, caps: {}, customNoi: {}, customOn: {}, include: DEFAULT_INCLUDE }
+const initial: State = { v: 3, theme: 'dark', mine: [], picked: [], list: 'all', shown: 'change', sort: 'mcap', range: '1Y', navLine: true, basis: 'quarter', shiftBps: 0, caps: {}, customNoi: {}, customOn: {}, include: DEFAULT_INCLUDE }
 
 let state: State = (() => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<State>
-    // Before version 2 the look followed the system. Keep the person's numbers, start on the new default
-    return { ...initial, ...saved, ...(saved.v === 2 ? {} : { v: 2 as const, theme: initial.theme }) }
+    const was = Number(saved.v ?? 1)
+    // Keep the person's numbers and start on the new defaults: the look since version 2, the chart period since version 3
+    return { ...initial, ...saved, v: 3, ...(was < 2 ? { theme: initial.theme } : {}), ...(was < 3 ? { range: initial.range } : {}) }
   } catch { return initial }
 })()
 const subs = new Set<() => void>()

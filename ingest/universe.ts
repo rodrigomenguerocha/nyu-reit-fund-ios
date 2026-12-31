@@ -47,7 +47,7 @@ export const UNIVERSE: UniverseEntry[] = [
   ...block('Residential', 'Single-family rentals', 'sfr', 'INVH AMH BHM'),
   ...block('Residential', 'Manufactured housing', 'mh', 'SUI ELS UMH'),
   ...block('Industrial', 'Logistics', 'industrial', 'PLD EGP FR REXR STAG TRNO LXP ILPT'),
-  ...block('Industrial', 'Cold storage', 'industrial', 'LINE COLD'),
+  ...block('Industrial', 'Cold storage', 'cold-storage', 'LINE COLD'),
   ...block('Industrial', 'Special use', 'specialty', 'IIPR'),
   ...block('Retail', 'Open-air centers', 'shopping-center', 'KIM REG FRT BRX AKR KRG PECO SITC CURB IVT UE BFS WHLR CTO'),
   ...block('Retail', 'Malls and outlets', 'mall', 'SPG MAC SKT CBL ALX SRG'),

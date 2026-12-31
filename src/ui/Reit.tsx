@@ -8,15 +8,16 @@ import { bullBear, verdict } from '../core/narrative.ts'
 import type { CuratedPoint, DataIndex, Datum, QuarterField, ReitDetail } from '../core/types.ts'
 import { valueReit, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Failure, Loading } from './App.tsx'
-import { Columns, Empty, PriceVsNav } from './charts.tsx'
+import { Columns, Empty } from './charts.tsx'
 import { CapRuler, ExportButton, Gap, lower } from './controls.tsx'
 import { useReit } from './data.ts'
 import { Evidence } from './Evidence.tsx'
 import { PriceChart } from './PriceChart.tsx'
+import { bookHistory, navHistory } from '../core/navHistory.ts'
 import { change } from './Sidebar.tsx'
 import { Num, calcDatum } from './Source.tsx'
 import { assumptionsFor, set, toggleMine, useStore } from './store.ts'
-import { Bridge, BridgeMissing, navHistory, NoiBasisPicker, Sensitivity } from './valuationParts.tsx'
+import { Bridge, BridgeMissing, NoiBasisPicker, Sensitivity } from './valuationParts.tsx'
 
 export function Reit({ ticker, ix }: { ticker: string; ix: DataIndex }) {
   const d = useReit(ticker)
@@ -101,7 +102,7 @@ function Page({ r }: { r: ReitDetail }) {
           <PriceLine r={r} />
           <p className="reit-meta">{`${r.exchange}, USD. ${r.sector === r.subsector ? r.sector : `${r.sector}, ${lower(r.subsector)}`}.`}</p>
         </header>
-        <PriceChart points={r.priceHistory} nav={v.navPerShare.value} ticker={r.ticker} />
+        <PriceChart points={r.priceHistory} past={v.applicable ? navHistory(r, a) : bookHistory(r)} yard={v.applicable ? 'NAV' : 'Book value'} note={pastNote(r, a, v.applicable)} ticker={r.ticker} />
         <Stats r={r} v={v} />
         <p className="fine filed">{`Company figures are for ${r.quarterLabel}, ended ${fmtDate(r.quarterEnd)} and filed ${fmtDate(r.filedAt)}.`} <span className="no-print">Click any number to see where it comes from.</span></p>
 
@@ -116,9 +117,6 @@ function Page({ r }: { r: ReitDetail }) {
           <Section id="math" title="How the NAV adds up" sub="Click any number to see the filing it came from. Switch a line off to see what it is worth."><div className="card"><Bridge r={r} v={v} a={a} /></div><BridgeMissing r={r} /></Section>
           {r.curated?.evidence && <Section id="evidence" title="Is that cap rate reasonable?" sub="Deals the company itself has done or disclosed."><Evidence r={r} v={v} /></Section>}
           <Section id="sensitivity" title="What if the cap rate is wrong?"><Sensitivity r={r} v={v} /></Section>
-          <Section id="history" title="Price against NAV" sub={`Your ${fmtPct(a.capRate, 2)} cap rate applied to every quarter. It shows how NOI, debt and share count moved, not what investors demanded at the time.`}>
-            <div className="card"><PriceVsNav price={r.priceHistory} nav={navHistory(r, a)} capRate={a.capRate} /></div>
-          </Section>
         </>}
 
         <Trends r={r} />
@@ -161,6 +159,13 @@ export function Notes({ r }: { r: ReitDetail }) {
 
 export function Caveats({ list }: { list: ReturnType<typeof caveatsFor> }) {
   return <ul className="caveats">{list.map((c) => <li key={c.id}><h3>{c.title}</h3><p>{c.text}</p>{c.effect !== 'unclear' && <span className="effect">{c.effect === 'inflates' ? 'Makes NAV look too high' : 'Makes NAV look too low'}</span>}</li>)}</ul>
+}
+
+function pastNote(r: ReitDetail, a: Assumptions, property: boolean): string {
+  if (!property) return 'Book value moves when a 10-Q or 10-K comes out.'
+  if (a.basis === 'custom') return 'The NOI you typed belongs to the latest quarter, so the NAV line starts with that filing.'
+  const base = `NAV moves when a 10-Q or 10-K comes out, with the NOI, debt and share count in it. Your ${fmtPct(a.capRate, 2)} cap rate applies to every date, so the line does not show what buyers were paying back then.`
+  return r.capKey === 'hotel' && a.basis === 'quarter' ? `${base} Hotel NOI follows the season. For a steadier line, switch NOI to the last 12 months below.` : base
 }
 
 function Hero({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumptions }) {

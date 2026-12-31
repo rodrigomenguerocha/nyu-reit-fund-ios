@@ -2,7 +2,7 @@ import { guideFor } from '../src/core/assumptions.ts'
 import { computeAffo, computeFfo, growth, ratio } from '../src/core/ffo.ts'
 import type { Calc, Confidence, CuratedNotes, Datum, Method, PriceQuote, QuarterField, QuarterRow, ReitDetail, SourceRef } from '../src/core/types.ts'
 import { filingUrl, type Filing } from './edgar.ts'
-import { buildDebt, depreciationFor, flow, noiCandidates, pickNoi, revenueFor, stock, type Built } from './extract.ts'
+import { buildDebt, depreciationFor, flow, noiCandidates, noiKey, pickNoi, revenueFor, stock, type Built } from './extract.ts'
 import type { PriceSeries } from './prices/index.ts'
 import { acceptRow, type ReleaseMetrics } from './release.ts'
 import type { UniverseEntry } from './universe.ts'
@@ -69,10 +69,29 @@ export function buildReit(x: BuildInput): ReitDetail {
   // Quarters covered by the filings
   const periodic = x.filings.filter((f) => /^10-[QK](\/A)?$/.test(f.form) && f.period)
   const ends = [...new Set(periodic.map((f) => f.period!))].sort().reverse().slice(0, HISTORY + 4)
+  // When each quarter became public. An amendment does not change the day the market first saw it
+  const filedOn = new Map<string, string>()
+  for (const f of [...periodic].sort((a, b) => b.filed.localeCompare(a.filed))) filedOn.set(f.period!, f.filed)
   const conf = new Map<string, { c: Confidence; why: string }>()
+  const readings = new Map<string, NoiReadings<Built>>()
+  const wholeMinority = new Map<string, Datum>()
 
   const issues = new Map<string, string>()
 
+  /**
+   * Share of the income that goes to owners outside the common stock, when it is large and barely moves for four
+   * quarters in a row. Only units of the operating partnership behave like that; a partner in one building does not.
+   */
+  const outsideShare = (end: string): number | null => {
+    const i = ends.indexOf(end), from = Math.max(0, Math.min(i - 1, ends.length - 4))
+    const w = ends.slice(from, from + 4).map((e) => {
+      const all = flow(x.store, 'profitLoss', e), own = flow(x.store, 'netIncomeCommon', e)
+      return all && own && Math.abs(all.v) > 1e6 ? (all.v - own.v) / all.v : null
+    })
+    if (w.length < 4 || w.some((v) => v === null || v <= 0.3 || v >= 1)) return null
+    const v = w as number[]
+    return Math.max(...v) - Math.min(...v) < 0.1 && !stock(x.store, 'preferred', end)?.v ? v.reduce((a, b) => a + b, 0) / 4 : null
+  }
   const row = (end: string): QuarterRow => {
     const d: QuarterRow['d'] = {}
     const isMortgage = x.entry.category === 'mortgage'
@@ -80,9 +99,11 @@ export function buildReit(x: BuildInput): ReitDetail {
 
     if (isMortgage) d.noi = { v: null, why: 'A mortgage REIT has no NOI: its revenue is interest' }
     else {
-      const n = pickNoi(noiCandidates(st, end), d.revenue.v)
+      const all = noiCandidates(st, end)
+      const n = pickNoi(all, d.revenue.v)
       if ('fail' in n) d.noi = { v: null, why: n.fail }
       else { d.noi = fromBuilt(n.b, end); conf.set(end, { c: n.confidence, why: n.why }) }
+      readings.set(end, { key: 'fail' in n ? null : noiKey(n), all: all.map((c) => ({ key: noiKey(c), v: c.b.v, of: c.b })) })
     }
 
     d.netIncomeCommon = datum(flow(st, 'netIncomeCommon', end), 'Net income to common shareholders not found')
@@ -113,12 +134,13 @@ export function buildReit(x: BuildInput): ReitDetail {
     // Partners take a large part of the income, but nothing says how many units they hold
     const plq = flow(st, 'profitLoss', end), nic = flow(st, 'netIncomeCommon', end)
     const partnerIncome = !d.opUnits && plq && nic && plq.concept === 'ProfitLoss' && Math.abs(plq.v) > 1e6 ? (plq.v - nic.v) / plq.v : 0
-    const unitsMissing = partnerIncome > 0.3 && partnerIncome < 1 && (stock(st, 'minority', end)?.v ?? 0) < 0
+    const steadyShare = d.opUnits ? null : outsideShare(end)
+    const unitsMissing = (partnerIncome > 0.3 && partnerIncome < 1 && (stock(st, 'minority', end)?.v ?? 0) < 0) || steadyShare !== null
     d.opUnits ??= { v: null, why: 'Operating partnership units not identified in the structured data. If they exist, NAV per share is overstated' }
     const count = [d.dilutedShares, datum(bas, '', adj(bas)), d.commonShares].find((y) => y.v != null)
     const base = count?.v ?? null
     let included = false
-    if (unitsMissing) d.totalUnits = { v: null, why: `Outside partners took ${Math.round(partnerIncome * 100)}% of the quarter's result, but the filing does not tag how many units they hold. Dividing by common shares alone would overstate value per share` }
+    if (unitsMissing) d.totalUnits = { v: null, why: `Outside partners took ${Math.round((steadyShare ?? partnerIncome) * 100)}% of the quarter's result, but the filing does not tag how many units they hold. Dividing by common shares alone would overstate value per share` }
     else if (base != null) {
       const op = d.opUnits.v ?? 0
       included = dil && bas ? dil.v - bas.v > op * 0.6 / adj(bas) && dil.v > bas.v * 1.02 : false
@@ -182,6 +204,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     const pay = stock(st, 'payables', end)
     d.otherLiabilities = datum(pay, 'Other liabilities not identified reliably')
     const min = stock(st, 'minority', end), opm = stock(st, 'opMinority', end)
+    if (min) wholeMinority.set(end, datum(min, ''))
     if (min && opm && opm.v < min.v) d.jvInterests = { v: min.v - opm.v, end, m: 'calculated', s: [...srcOf(min), ...srcOf(opm)], note: 'Noncontrolling interest minus the part held by operating partnership unitholders' }
     else if (d.opUnits.v != null && min) d.jvInterests = { v: null, why: 'The balance sheet mixes partners in ventures with operating partnership units, which are already in the share count' }
     else if (min && min.v < 0) d.jvInterests = { v: null, why: 'Outside partners have a negative book value, which says nothing about what they are owed' }
@@ -243,7 +266,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     if (cur && (cur.dilutedShares || cur.opUnits) && !cur.totalUnits && d.dilutedShares.v != null) {
       d.totalUnits = { v: d.dilutedShares.v + (d.opUnits.v ?? 0), end, m: 'calculated', s: [...new Set([...(d.dilutedShares.s ?? []), ...(d.opUnits.s ?? [])])], note: 'Diluted shares plus operating partnership units' }
     }
-    return { end, label: quarterLabel(end), d }
+    return { end, label: quarterLabel(end), ...(filedOn.has(end) ? { filed: filedOn.get(end)! } : {}), d }
   }
 
   const all = ends.map(row)
@@ -251,9 +274,23 @@ export function buildReit(x: BuildInput): ReitDetail {
   const from = all.findIndex((q) => q.d.revenue?.v != null || q.d.netIncomeCommon?.v != null)
   const qs = from < 0 ? all : all.slice(from)
   const q0 = qs[0]
-  const steady = guideFor(x.entry.capKey).fit === 'good'
+  // Cold storage is a poor fit for one cap rate, but its margin is as steady as that of other warehouses
+  const steady = guideFor(x.entry.capKey).fit === 'good' || x.entry.capKey === 'cold-storage'
   checkHistory(qs, steady)
-  if (steady) for (const [end, why] of marginJumps(qs)) if (conf.has(end)) conf.set(end, { c: 'low', why })
+  // The latest filing no longer splits out the unitholders, so older quarters drop the split too. Otherwise the partners' stake would seem to jump
+  const p0 = q0?.d.jvInterests
+  if (p0?.v != null && p0.m !== 'calculated' && p0.m !== 'curated') for (const q of qs.slice(1)) {
+    if (q.d.jvInterests?.m === 'calculated' && wholeMinority.has(q.end)) q.d.jvInterests = wholeMinority.get(q.end)!
+  }
+  for (const [end, { of, why }] of settleNoi(qs, readings, steady)) {
+    qs.find((q) => q.end === end)!.d.noi = fromBuilt(of, end)
+    conf.set(end, { c: 'medium', why })
+  }
+  for (const [end, why] of marginJumps(qs, steady ? 0.06 : 0.12)) {
+    const noi = qs.find((q) => q.end === end)!.d.noi!
+    noi.odd = why
+    if (steady && conf.has(end)) conf.set(end, { c: 'low', why })
+  }
   const none = (why: string): Datum => ({ v: null, why })
   const get = (k: QuarterField, i = 0): Datum => qs[i]?.d[k] ?? none(q0 ? 'Not available this quarter' : 'No 10-Q or 10-K with structured data')
   const sum4 = (k: QuarterField, i = 0): Datum => {
@@ -368,20 +405,58 @@ export function checkHistory(qs: QuarterRow[], steady: boolean) {
   })
 }
 
+const marginOf = (q: QuarterRow) => (q.d.noi?.v != null && q.d.revenue?.v ? q.d.noi.v / q.d.revenue.v : null)
+/** Middle NOI margin of up to six quarters on each side, without the quarter itself. */
+function usualMargin(margin: (number | null)[], i: number): number | null {
+  const near = margin.filter((n, k): n is number => n != null && k !== i && Math.abs(k - i) <= 6).sort((a, b) => a - b)
+  return near.length < 3 ? null : near[Math.floor((near.length - 1) / 2)]!
+}
+
 /**
  * Two calculations can agree and still both carry a gain nobody tagged. The NOI margin of a rental business
  * barely moves from one quarter to the next, so a jump of more than six points means something else got in.
  */
-export function marginJumps(qs: QuarterRow[]): Map<string, string> {
+export function marginJumps(qs: QuarterRow[], limit = 0.06): Map<string, string> {
   const out = new Map<string, string>()
-  const margin = qs.map((q) => (q.d.noi?.v != null && q.d.revenue?.v ? q.d.noi.v / q.d.revenue.v : null))
+  const margin = qs.map(marginOf)
   qs.forEach((q, i) => {
-    const mine = margin[i]
-    if (mine == null || q.d.noi?.m === 'curated') return
-    const near = margin.filter((n, k): n is number => n != null && k !== i && Math.abs(k - i) <= 6).sort((a, b) => a - b)
-    if (near.length < 3) return
-    const med = near[Math.floor((near.length - 1) / 2)]!
-    if (Math.abs(mine - med) > 0.06) out.set(q.end, `NOI is ${Math.round(mine * 100)}% of revenue this quarter, against about ${Math.round(med * 100)}% in the others. A gain or charge the company did not tag is the likely reason`)
+    const mine = margin[i], med = usualMargin(margin, i)
+    if (mine == null || med == null || q.d.noi?.m === 'curated') return
+    if (Math.abs(mine - med) > limit) out.set(q.end, `NOI is ${Math.round(mine * 100)}% of revenue this quarter, against about ${Math.round(med * 100)}% in the others. A gain or charge the company did not tag is the likely reason`)
+  })
+  return out
+}
+
+export interface NoiReadings<T> { key: string | null; all: { key: string; v: number; of: T }[] }
+/**
+ * Each quarter picks its NOI on its own, so two quarters can end up on different lines of the income statement
+ * and show growth that never happened. First, older quarters move to the reading used in the latest one, when it
+ * exists there. Then a quarter that still stands out moves to the reading in line with its neighbors, if there is one.
+ */
+export function settleNoi<T>(qs: QuarterRow[], readings: Map<string, NoiReadings<T>>, steady: boolean): Map<string, { of: T; why: string }> {
+  const out = new Map<string, { of: T; why: string }>()
+  const margin = qs.map(marginOf)
+  const fixed = (q: QuarterRow) => q.d.noi?.m === 'curated' || !q.d.revenue?.v
+  const pct = (v: number) => `${Math.round(v * 100)}%`
+  const share = (q: QuarterRow, v: number) => v / q.d.revenue!.v!
+  const key0 = qs[0] && !fixed(qs[0]) ? readings.get(qs[0].end)?.key : null
+  const m0 = margin[0]
+  if (key0 && m0 != null) {
+    const same = qs.map((q, i) => (i === 0 || fixed(q) ? undefined : readings.get(q.end)?.all.find((c) => c.key === key0 && Math.abs(share(q, c.v) - m0) <= (steady ? 0.08 : 0.12))))
+    // One quarter on its own says nothing about how the company reports
+    if (same.slice(1, 5).filter(Boolean).length >= 3) same.forEach((c, i) => {
+      if (!c || readings.get(qs[i]!.end)!.key === key0) return
+      margin[i] = share(qs[i]!, c.v)
+      out.set(qs[i]!.end, { of: c.of, why: 'Read from the same lines as the latest quarter' })
+    })
+  }
+  const before = [...margin]
+  qs.forEach((q, i) => {
+    const mine = before[i], med = usualMargin(before, i)
+    if (mine == null || med == null || fixed(q) || Math.abs(mine - med) <= (steady ? 0.06 : 0.12)) return
+    const best = (readings.get(q.end)?.all ?? []).map((c) => ({ c, off: Math.abs(share(q, c.v) - med) })).sort((a, b) => a.off - b.off)[0]
+    if (!best || best.off > (steady ? 0.03 : 0.05)) return
+    out.set(q.end, { of: best.c.of, why: `The calculations disagree this quarter. One gives an NOI of ${pct(mine)} of revenue and another ${pct(share(q, best.c.v))}. The second is used because nearby quarters are about ${pct(med)}` })
   })
   return out
 }

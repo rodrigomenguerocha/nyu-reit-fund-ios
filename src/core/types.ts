@@ -47,6 +47,8 @@ export interface Datum {
   note?: string
   /** Why it is missing, when v is null */
   why?: string
+  /** Why a quarterly NOI looks out of line with the quarters around it */
+  odd?: string
 }
 
 export const QUARTER_FIELDS = [
@@ -65,6 +67,8 @@ export interface QuarterRow {
   end: string
   /** Calendar label: "3Q26" */
   label: string
+  /** Day the 10-Q or 10-K came out */
+  filed?: string
   d: Partial<Record<QuarterField, Datum>>
 }
 

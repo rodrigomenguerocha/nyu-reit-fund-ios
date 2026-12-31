@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { fmtBig, fmtNum, fmtPct, fmtUsd, parseNumber } from '../core/format.ts'
 import { capRateLadder, computeNav, navPerShareDelta, sensitivity } from '../core/nav.ts'
-import type { Datum, ReitDetail } from '../core/types.ts'
+import type { ReitDetail } from '../core/types.ts'
 import { BRIDGE_KEYS, BRIDGE_META, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Gap, Segmented } from './controls.tsx'
 import { SensitivityChart } from './charts.tsx'
@@ -105,16 +105,4 @@ export function Sensitivity({ r, v }: { r: ReitDetail; v: Valuation }) {
       <div className="card"><SensitivityTable v={v} r={r} /></div>
     </div>
   )
-}
-
-/** NAV per share with today's cap rate applied to every past quarter. */
-export function navHistory(r: ReitDetail, a: Assumptions): { end: string; v: number }[] {
-  const q = r.quarters
-  return q.flatMap((row, i) => {
-    const noi = a.basis === 'ltm' ? (i >= 3 ? [0, 1, 2, 3].reduce<number | null>((t, k) => (t === null || q[i - k]!.d.noi?.v == null ? null : t + q[i - k]!.d.noi!.v!), 0) : null) : row.d.noi?.v != null ? row.d.noi.v * 4 : null
-    let assets = 0, liabilities = 0
-    for (const k of BRIDGE_KEYS) if (a.include[k]) { const x = (row.d[k] as Datum | undefined)?.v ?? 0; if (BRIDGE_META[k].sign === 1) assets += x; else liabilities += x }
-    const n = computeNav({ noi, capRate: a.capRate, netDebt: row.d.netDebt?.v ?? null, otherAssets: assets, otherLiabilities: liabilities, units: row.d.totalUnits?.v ?? null }).navPerShare.value
-    return n !== null && n > 0 ? [{ end: row.end, v: n }] : []
-  })
 }

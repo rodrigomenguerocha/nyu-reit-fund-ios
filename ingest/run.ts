@@ -17,14 +17,16 @@ import { FactStore, days } from './xbrl.ts'
  * npm run data -- --tickers=PLD,O  only some companies
  * npm run data -- --refresh          ignore the cache
  * npm run data:prices                new prices, filings from cache
+ * npm run data -- --offline          rebuild from the cache, with nothing downloaded
  */
 try { process.loadEnvFile() } catch { /* .env is optional */ }
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}`))
 const only = arg('tickers')?.split('=')[1]?.toUpperCase().split(',')
 const refresh = !!arg('refresh')
 const pricesOnly = !!arg('prices-only')
-const factsAge = refresh ? 0 : pricesOnly ? Infinity : 20
-const priceAge = refresh || pricesOnly ? 0 : 6
+const offline = !!arg('offline')
+const factsAge = refresh ? 0 : pricesOnly || offline ? Infinity : 20
+const priceAge = offline ? Infinity : refresh || pricesOnly ? 0 : 6
 const RELEASE_QUARTERS = 5
 
 const ROOT = join(import.meta.dirname, '..')
