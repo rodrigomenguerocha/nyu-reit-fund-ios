@@ -282,7 +282,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     : mul(divQ, 4, 'Last quarterly dividend times four')
 
   const quote: PriceQuote = 'series' in x.price
-    ? { close: x.price.series.points.at(-1)?.c ?? null, prevClose: x.price.series.points.at(-2)?.c ?? null, date: x.price.series.points.at(-1)?.d ?? null, provider: x.price.label }
+    ? { close: x.price.series.points.at(-1)?.c ?? null, prevClose: x.price.series.points.at(-2)?.c ?? null, date: x.price.series.points.at(-1)?.d ?? null, provider: x.price.label, ...(x.price.series.day ? { day: x.price.series.day } : {}) }
     : { close: null, prevClose: null, date: null, provider: null, why: x.price.why }
   if ('series' in x.price) S.add({ kind: 'price', label: `Closing price, ${x.price.label}`, url: x.price.series.sourceUrl, collectedAt: x.price.series.collectedAt })
 
@@ -317,7 +317,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     structureIssue: x.curated || !q0 ? null : issues.get(q0.end) ?? null,
     sources: S.list,
     quarters: qs.slice(0, HISTORY).reverse(),
-    priceHistory: weekly(pts),
+    priceHistory: thin(pts),
     dividends: 'series' in x.price ? x.price.series.dividends : [],
     filings: x.filings.filter((f) => /^10-[QK]/.test(f.form) || (f.form === '8-K' && f.items.includes('2.02'))).slice(0, 12).map(({ form, filed, period, accn, url }) => ({ form, filed, period, accn, url })),
     ...(x.curated?.notes ? { curated: x.curated.notes } : {}),
@@ -386,12 +386,19 @@ export function marginJumps(qs: QuarterRow[]): Map<string, string> {
   return out
 }
 
-/** One close a week is enough for the chart and keeps the file small. */
-export function weekly(points: { d: string; c: number }[]) {
-  const by = new Map<number, { d: string; c: number }>()
-  for (const p of points) by.set(Math.floor((Date.parse(p.d) / 864e5 + 3) / 7), { d: p.d, c: Math.round(p.c * 100) / 100 })
+/** Every close of the last six months, then one a week. It keeps the short ranges detailed and the file small. */
+export function thin(points: { d: string; c: number }[], days = 185) {
+  const last = Date.parse(points.at(-1)?.d ?? '')
+  const by = new Map<string, { d: string; c: number }>()
+  for (const p of points) {
+    const t = Date.parse(p.d)
+    by.set(last - t <= days * 864e5 ? p.d : `w${Math.floor((t / 864e5 + 3) / 7)}`, { d: p.d, c: Math.round(p.c * 100) / 100 })
+  }
   return [...by.values()]
 }
+
+/** Every other close of the last three months, always ending on the latest one. */
+export const sparkline = (h: { d: string; c: number }[]) => h.slice(-64).reverse().filter((_, i) => i % 2 === 0).reverse().map((p) => p.c)
 
 /** Summary for the list, without history. */
 export function summarize(d: ReitDetail) {
@@ -405,5 +412,6 @@ export function summarize(d: ReitDetail) {
     Object.values(o).forEach(strip)
   }
   strip(slim)
+  slim.spark = sparkline(d.priceHistory)
   return slim
 }

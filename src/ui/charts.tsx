@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { fmtDate, fmtPct, fmtSignedPct, fmtUsd } from '../core/format.ts'
 
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(640)
   useEffect(() => {
@@ -14,7 +14,7 @@ function useWidth() {
   return [ref, w] as const
 }
 
-function niceTicks(lo: number, hi: number, n = 4): number[] {
+export function niceTicks(lo: number, hi: number, n = 4): number[] {
   if (!(hi > lo)) return [lo]
   const raw = (hi - lo) / n
   const p = 10 ** Math.floor(Math.log10(raw))
@@ -73,7 +73,7 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = y
   return (
     <div className="chart" ref={ref}>
       {series.length > 1 && (
-        <ul className="legend">{series.map((s) => <li key={s.id}><i style={{ background: s.color }} className={s.dots && s.line === false ? 'key-dot' : 'key-line'} />{s.name}</li>)}</ul>
+        <ul className="legend">{series.map((s) => <li key={s.id}><i style={{ background: s.color }} className={s.dots && s.line === false ? 'key-dot' : 'key-line'} /><span>{s.name}</span></li>)}</ul>
       )}
       <div className="chart-plot">
         <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={label} tabIndex={0} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHx(null)} onKeyDown={key} onBlur={() => setHx(null)}>
@@ -163,7 +163,7 @@ export function Columns({ data, yFmt, tipFmt = yFmt, label, height = 190, why }:
               {(data.length - 1 - i) % every === 0 && <text x={cx(i)} y={height - 7} textAnchor="middle" className="tick">{d.label}</text>}
             </g>
           ))}
-          {h === null && lastI >= 0 && <text x={Math.min(w - 2, cx(lastI) + 24)} y={Math.max(12, Y(Math.max(0, data[lastI]!.v!)) - 7)} textAnchor="end" className="tick strong halo">{tipFmt(data[lastI]!.v!)}</text>}
+          {h === null && lastI >= 0 && <text x={Math.min(w - 2, cx(lastI) + 24)} y={Math.max(12, Y(Math.max(0, ...data.filter((_, i) => i <= lastI && i > lastI - Math.ceil(56 / band)).map((d) => d.v ?? 0))) - 7)} textAnchor="end" className="tick strong halo">{tipFmt(data[lastI]!.v!)}</text>}
         </svg>
         {cur && h !== null && <div className="tip" style={cx(h) > w / 2 ? { right: w - cx(h) + 10 } : { left: cx(h) + 10 }}><div className="tip-x">{cur.label}</div><div className="tip-row"><strong>{cur.v === null ? 'unavailable' : tipFmt(cur.v)}</strong></div></div>}
       </div>

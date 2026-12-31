@@ -1,6 +1,8 @@
 # REIT NAV
 
-Research tool for US-listed REITs. It estimates net asset value, backs out the cap rate the market is paying, and shows FFO and AFFO with the filing behind every number. It was built for one question, Cousins (CUZ) or Essex (ESS), and covers 183 companies.
+Research tool for 183 US-listed REITs. It estimates net asset value (NAV), backs out the cap rate the market is paying, and shows FFO and AFFO with the filing behind every number. You choose the companies. None gets special treatment.
+
+Open it at https://rodrigomenguerocha.github.io/nyu-reit-fund-ios/docs/ (the address needs the `/docs/` at the end).
 
 Estimates for study. Not investment advice.
 
@@ -15,6 +17,13 @@ npm start
 
 The browser opens at `http://localhost:5173`. The repository already carries a data snapshot from December 30, 2026, so it works without any key.
 
+What you can do on screen:
+
+- **List.** Search, filter by property type, sort, and click the colored badge to switch it between price change, price vs. NAV, implied cap rate, dividend yield and market cap. "Add" on a company page puts it in My REITs, saved in your browser.
+- **Company page.** Price chart with your NAV as a dashed line, then the NAV math line by line. Move the cap rate and everything follows.
+- **Compare.** Any two to five REITs, side by side. The choice is in the address, so you can send the link.
+- **Acronyms.** Point at one, or tap it on a phone, to see what it means.
+
 | Command | What it does |
 |---|---|
 | `npm start` | Opens the system |
@@ -24,7 +33,7 @@ The browser opens at `http://localhost:5173`. The repository already carries a d
 | `npm run data:prices` | Refreshes prices only |
 | `npm run data` | Refreshes filings and prices, then rebuilds every company |
 | `npm run data:audit` | Prints coverage and suspicious numbers |
-| `npm run data:history` | Refreshes two years of weekly prices (about 25 minutes on the free plan) |
+| `npm run data:history` | Refreshes the chart: daily closes for six months, weekly for two years (about 45 minutes from zero on the free plan, and it resumes if interrupted) |
 | `npm run data:dividends` | Refreshes dividends |
 | `npm run dev:example` | Opens the interface on made-up companies, with a warning bar |
 
@@ -49,7 +58,7 @@ The SEC asks automated clients to identify themselves. Structured data (10-K and
 SEC_USER_AGENT="Your Name your@email.com"
 ```
 
-Until then those figures are unavailable for every REIT except CUZ and ESS, which were read by hand from the company reports.
+Until then occupancy, same-property growth, rent changes and debt maturity are missing for almost every REIT. The alternative is to read a company's report by hand and save it as a file in `data/curated/`. The [guide there](data/curated/README.md) explains the format.
 
 ### Change the price source
 
@@ -68,11 +77,12 @@ Nothing else changes. Market data plans usually limit redistribution, so check y
 | `ingest/` | Downloads from the SEC and the price source, picks the right accounting line, writes JSON |
 | `src/core/` | Pure functions: NAV, implied cap rate, FFO, AFFO, sensitivity. They know nothing about the network or the screen |
 | `src/ui/` | React interface |
-| `data/curated/` | CUZ and ESS figures read by hand, with document and page |
-| `data/prices/` | Weekly closes and dividends |
+| `src/jsx/` | Wraps the text on screen so that acronyms in `src/core/glossary.ts` get their explanation. A new acronym only needs an entry there |
+| `data/curated/` | Company figures read by hand, with document and page. Optional, one file per ticker |
+| `data/prices/` | Closing prices and dividends |
 | `public/data/` | What the interface reads |
 
-Every number is stored with its value, period, method and source. Methods are reported, derived (a quarter obtained by subtracting year-to-date figures), calculated, extracted, curated and market. Click a dotted number in the interface to see the filing.
+Every number is stored with its value, period, method and source. Methods are reported, derived (a quarter obtained by subtracting year-to-date figures), calculated, extracted, curated and market. Click a number in the interface to see the filing.
 
 ## Method
 
@@ -96,49 +106,11 @@ The accounting data has traps, and a wrong NAV is worse than no NAV. The pipelin
 - NOI is calculated by two routes. If they disagree, or if the NOI margin jumps more than six points from the company's own history, confidence drops to low.
 - FFO is dropped when outside partners own a large share and the company does not tag the adjustment, or when the result is far from neighboring quarters.
 - Share counts are dropped when operating partnership units are missing and matter.
-- The home page ranking uses only companies that pass every check. In this snapshot that is 32 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
+- The ranking in Market overview uses only companies that pass every check. In this snapshot that is 32 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
 
-## Check CUZ and ESS by hand
+## Check the math by hand
 
-Third quarter of 2026, in thousands of dollars except per share. Prices are the December 29, 2026 close. `src/core/case.test.ts` repeats this table.
-
-| Line | CUZ | ESS |
-|---|---:|---:|
-| NOI, 3Q26 | 176,172 | 340,850 |
-| Times four | 704,688 | 1,363,400 |
-| Cap rate | 8.00% | 5.00% |
-| **Property value** | **8,808,600** | **27,268,000** |
-| Debt | −3,579,763 | −6,605,814 |
-| Cash | +5,213 | +80,298 |
-| Joint ventures, at book | +195,700 | +504,017 |
-| Development and land, at cost | +277,366 | +210,654 |
-| Other tangible assets | +77,940 | +310,559 |
-| Other liabilities | −436,647 | −584,250 |
-| Partners in consolidated ventures | −9,204 | −101,100 |
-| **NAV** | **5,339,205** | **21,082,364** |
-| Diluted shares and units, thousands | 165,813 | 66,496 |
-| **NAV per share** | **$32.20** | **$317.05** |
-| Price | $29.95 | $279.66 |
-| Discount to NAV | 7.0% | 11.8% |
-| Implied cap rate | 8.35% | 5.50% |
-| FFO per share, 3Q26 | $0.75 | $3.98 |
-| Core FFO per share, 3Q26 | not reported | $4.00 |
-
-Sources: Cousins [3Q26 supplement](https://s201.q4cdn.com/928444072/files/content_files/3Q26-Supplement.pdf) and [10-Q](https://s201.q4cdn.com/928444072/files/content_files/3Q26-10Q.pdf); Essex [3Q26 earnings package](https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf) and 10-Q. `data/curated/` has the page for each figure.
-
-### Why 8.00% and 5.00%
-
-Cousins bought 300 South Tryon in Charlotte for $317.5 million in February 2026 and expected a 7.3% cash yield. This tool uses GAAP NOI. In the quarter, same-property cash NOI was 91.3% of GAAP, and 7.3% ÷ 0.913 is about 8.0%.
-
-Essex reports that it bought at 4.8% and sold at 4.3% between January 2024 and September 2025, both after a capex reserve. NOI here has no reserve, and Essex's long bonds cost more than 5%, so the starting point is 5.00%.
-
-### What pushes against the Essex result
-
-Essex looks cheaper on this table, and that lead is thin.
-
-- Its NOI comes before $13.4 million a quarter of corporate property management. Charge it and NAV falls to about $301, which leaves a 7.1% discount against 7.0% for Cousins.
-- A 5.00% cap rate implies about $492,000 per apartment. Essex sold at an average of $439,000 in 2026, and the share price implies about $447,000.
-- Twenty-five basis points move Essex NAV by $19.53 a share, or 7.0% of the price.
+[data/curated/README.md](data/curated/README.md) works through two companies line by line, from the published report to NAV per share. `src/core/handcheck.test.ts` repeats both.
 
 ## Limits
 

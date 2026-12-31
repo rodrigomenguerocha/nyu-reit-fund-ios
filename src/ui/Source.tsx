@@ -76,11 +76,11 @@ export function SourceProvider({ children }: { children: ReactNode }) {
 }
 
 /** A number with a source: clicking shows where it came from, or why it is missing. */
-export function Num({ d, f, title, sources = [], className = '' }: { d: Datum; f: (v: number | null) => string; title: string; sources?: SourceRef[]; className?: string }) {
+export function Num({ d, f, title, sources = [], className = '', short }: { d: Datum; f: (v: number | null) => string; title: string; sources?: SourceRef[]; className?: string; short?: boolean }) {
   const show = useContext(Ctx)
   return (
     <button type="button" className={`num ${d.v === null ? 'num-na' : ''} ${className}`} onClick={(e) => show({ title, datum: d, sources, at: e.currentTarget.getBoundingClientRect() })} aria-label={`${title}: ${d.v === null ? 'unavailable' : f(d.v)}. Show source`}>
-      {d.v === null ? 'unavailable' : f(d.v)}
+      {d.v === null ? (short ? 'n/a' : 'unavailable') : f(d.v)}
     </button>
   )
 }

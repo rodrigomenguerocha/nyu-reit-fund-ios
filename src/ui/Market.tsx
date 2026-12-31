@@ -3,7 +3,8 @@ import { Link, useLocation } from 'wouter'
 import { fmtBig, fmtDate, fmtMult, fmtPct, fmtPctAbs, fmtSignedPct, fmtUsd } from '../core/format.ts'
 import type { DataIndex, ReitSummary } from '../core/types.ts'
 import { rankIssue, valueReit, type Valuation } from '../core/valuation.ts'
-import { Gap, MiniRuler, SearchBox, Segmented } from './controls.tsx'
+import { Gap, MiniRuler, Segmented } from './controls.tsx'
+import { change } from './Sidebar.tsx'
 import { assumptionsFor, set, useStore } from './store.ts'
 
 type Row = { r: ReitSummary; v: Valuation; cap: number }
@@ -19,9 +20,9 @@ const SORTS: { k: Key; label: string; get: (x: Row) => number | string | null; d
   { k: 'growth', label: 'Fastest NOI growth', get: (x) => growthOf(x.r), dir: -1, only: 'equity' },
   { k: 'ticker', label: 'Ticker, A to Z', get: (x) => x.r.ticker, dir: 1 },
 ]
-const PAGE = 40
+const PAGE = 30
 
-export function Home({ ix }: { ix: DataIndex }) {
+export function Market({ ix }: { ix: DataIndex }) {
   const s = useStore()
   const [, go] = useLocation()
   const [cat, setCat] = useState<'equity' | 'mortgage'>('equity')
@@ -55,30 +56,22 @@ export function Home({ ix }: { ix: DataIndex }) {
   // One scale for both lists, so the bars can be compared
   const rankMax = Math.max(0.05, ...[...discounts, ...premiums].map((x) => Math.min(1, Math.abs(x.v.premium.value!))))
   const priceDate = ix.reits.map((r) => r.price.date).filter(Boolean).sort().at(-1)
-  const duo = ['CUZ', 'ESS'].flatMap((t) => rows.filter((x) => x.r.ticker === t && x.v.premium.value !== null))
   const touched = Object.keys(s.caps).length
   const th = (k: Key, label: string) => (
     <th scope="col" aria-sort={by.k === k ? ((by.dir === 1) !== sort.flip ? 'ascending' : 'descending') : undefined}><button onClick={() => setSort((x) => ({ k, flip: x.k === k ? !x.flip : false }))} className={by.k === k ? 'on' : ''}>{label}{by.k === k && <span aria-hidden="true">{(by.dir === 1) !== sort.flip ? ' ↑' : ' ↓'}</span>}</button></th>
   )
 
   return (
-    <>
-      <section className="wrap lead">
-        <h1>{rank.length > 0 ? <>{below.length} of {rank.length} REITs cost less than the buildings they own.</> : 'What are the buildings worth?'}</h1>
-        <p className="lead-sub">{rank.length > 0 ? <>That counts the {rank.length} whose data passes every check, at {fmtDate(priceDate)} prices and one reference cap rate per property type{s.shiftBps !== 0 && <>, {s.shiftBps > 0 ? 'plus' : 'minus'} {Math.abs(s.shiftBps)} basis points</>}. Change the cap rate and the answer changes.</> : 'Prices or NOI are missing, so there is no ranking yet.'}</p>
-        <SearchBox reits={ix.reits} big placeholder={`Search ${ix.reits.length} REITs by name or ticker`} />
-      </section>
+    <div className="wrap market">
+      <header className="page-head">
+        <h1>Market overview</h1>
+        {rank.length > 0 ? <>
+          <p className="market-stat"><b>{below.length}</b>{` of ${rank.length} REITs cost less than their NAV.`}</p>
+          <p>{`That counts the ones whose data passes every check, at ${fmtDate(priceDate)} prices and one reference cap rate per property type${s.shiftBps !== 0 ? `, ${s.shiftBps > 0 ? 'plus' : 'minus'} ${Math.abs(s.shiftBps)} basis points` : ''}. Change the cap rate and the answer changes.`}</p>
+        </> : <p>Prices or NOI are missing, so there is no ranking yet.</p>}
+      </header>
 
-      {duo.length === 2 && (
-        <section className="wrap" aria-label="NYU case">
-          <Link href="/case" className="promo">
-            <div className="promo-text"><h2>Cousins or Essex?</h2><p>Offices in the Sun Belt or apartments on the West Coast. Same math, side by side, with the case for each.</p><span className="more-link">Open the case</span></div>
-            <div className="promo-nums">{duo.map(({ r, v, cap }) => <div key={r.ticker}><span>{r.ticker}</span><strong>{fmtUsd(v.navPerShare.value)}</strong><small>NAV at {fmtPct(cap, 2)}, price {fmtUsd(r.price.close)}</small><Gap c={v.premium} /></div>)}</div>
-          </Link>
-        </section>
-      )}
-
-      <section className="wrap" aria-label="Assumptions for every REIT">
+      <section aria-label="Assumptions for every REIT">
         <div className="card premise">
           <div className="premise-shift">
             <div className="premise-line"><label htmlFor="shift">Move every reference cap rate</label><output htmlFor="shift">{s.shiftBps === 0 ? 'No change' : `${s.shiftBps > 0 ? '+' : '−'}${Math.abs(s.shiftBps)} bps`}</output></div>
@@ -94,14 +87,14 @@ export function Home({ ix }: { ix: DataIndex }) {
       </section>
 
       {rank.length > 0 && (
-        <section className="wrap extremes" aria-label="Widest gaps">
+        <section className="extremes" aria-label="Widest gaps">
           <RankList title="Widest discounts" rows={discounts} max={rankMax} empty="No REIT is below NAV on these assumptions." />
           <RankList title="Widest premiums" rows={premiums} max={rankMax} empty="No REIT is above NAV on these assumptions." />
           <p className="fine">A wide discount can be an opportunity or a warning that the market expects NOI to fall. This ranking skips REITs with low-confidence NOI, large joint ventures or outside partners, and businesses a cap rate describes badly, such as hotels, towers and data centers.</p>
         </section>
       )}
 
-      <section className="wrap list" aria-label="All REITs">
+      <section className="list" aria-label="All REITs">
         <div className="list-head">
           <h2>{cat === 'equity' ? 'Equity REITs' : 'Mortgage REITs'}</h2>
           <Segmented label="Category" value={cat} onChange={(c) => { setCat(c); setSector(null); setLimit(PAGE) }} options={[{ v: 'equity', label: 'Equity' }, { v: 'mortgage', label: 'Mortgage' }]} />
@@ -121,7 +114,7 @@ export function Home({ ix }: { ix: DataIndex }) {
             <tbody>
               {shown.slice(0, limit).map(({ r, v, cap }) => (
                 <tr key={r.ticker} onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) go(`/reit/${r.ticker}`) }}>
-                  <th scope="row"><Link href={`/reit/${r.ticker}`}><b>{r.ticker}</b><span>{r.name}</span></Link></th>
+                  <th scope="row"><Link href={`/reit/${r.ticker}`}><b translate="no">{r.ticker}</b><span translate="no">{r.name}</span></Link></th>
                   <td data-l="Price" className="c-price">{fmtUsd(r.price.close)}{change(r) !== null && <small className={change(r)! > 0 ? 'pos' : change(r)! < 0 ? 'neg' : ''}>{fmtSignedPct(change(r), 1)}</small>}</td>
                   {cat === 'equity' ? <>
                     <td data-l="NAV per share" title={v.navPerShare.reason}>{fmtUsd(v.navPerShare.value)}{r.noiConfidence === 'low' ? <small className="warn">uncertain NOI</small> : v.navPerShare.value !== null && rankIssue(r) ? <small title={rankIssue(r)!}>rough estimate</small> : null}</td>
@@ -143,15 +136,13 @@ export function Home({ ix }: { ix: DataIndex }) {
         {shown.length > limit && <button className="btn more" onClick={() => setLimit((l) => l + 60)}>Show {Math.min(60, shown.length - limit)} more</button>}
         {ix.excluded.length > 0 && (
           <details className="excluded"><summary>{ix.excluded.length === 1 ? '1 company left out' : `${ix.excluded.length} companies left out`}</summary>
-            <ul>{ix.excluded.map((e) => <li key={e.ticker}><b>{e.ticker}</b> {e.name !== e.ticker && e.name}<span className="muted"> {e.why}.</span></li>)}</ul>
+            <ul>{ix.excluded.map((e) => <li key={e.ticker}><b translate="no">{e.ticker}</b> <span translate="no">{e.name !== e.ticker && e.name}</span><span className="muted"> {e.why}.</span></li>)}</ul>
           </details>
         )}
       </section>
-    </>
+    </div>
   )
 }
-
-export const change = (r: ReitSummary) => (r.price.close !== null && r.price.prevClose ? r.price.close / r.price.prevClose - 1 : null)
 
 function RankList({ title, rows, empty, max }: { title: string; rows: Row[]; empty: string; max: number }) {
   return (
@@ -162,7 +153,7 @@ function RankList({ title, rows, empty, max }: { title: string; rows: Row[]; emp
           const p = v.premium.value!
           return (
             <li key={r.ticker}><Link href={`/reit/${r.ticker}`}>
-              <span className="rank-id"><b>{r.ticker}</b><span>{r.name}</span></span>
+              <span className="rank-id"><b translate="no">{r.ticker}</b><span translate="no">{r.name}</span></span>
               <span className="rank-v">{fmtPctAbs(p, 0)} {p < 0 ? 'below' : 'above'}</span>
               <span className="rank-bar"><i className={p < 0 ? 'is-disc' : 'is-prem'} style={{ width: `${(Math.min(1, Math.abs(p)) / max) * 100}%` }} /></span>
               <span className="rank-cap">{r.subsector}, at {fmtPct(cap, 2)}</span>

@@ -17,6 +17,8 @@ export interface PriceSeries {
   dividends: DividendPoint[]
   /** Split ratio by date: 2 for a 2-for-1 */
   splits: { d: string; ratio: number }[]
+  /** Last trading day, when the source gives more than the close */
+  day?: { open: number; high: number; low: number; volume: number }
   sourceUrl: string
   collectedAt: string
 }

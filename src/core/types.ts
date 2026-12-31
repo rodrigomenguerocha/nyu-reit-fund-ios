@@ -76,6 +76,8 @@ export interface PriceQuote {
   date: string | null
   provider: string | null
   why?: string
+  /** The rest of that trading day, when the source gives it */
+  day?: { open: number; high: number; low: number; volume: number }
 }
 
 export interface NoiSet {
@@ -136,6 +138,8 @@ export interface ReitSummary {
   /** Who owns what is not clear enough in the tagged data to trust per-share figures. null = no issue found */
   structureIssue: string | null
   sources: SourceRef[]
+  /** About three months of closes, thinned out, for the small chart in the list */
+  spark?: number[]
 }
 
 export interface PricePoint { d: string; c: number }

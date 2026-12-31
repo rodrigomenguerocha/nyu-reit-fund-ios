@@ -5,10 +5,10 @@ import { computeNav, impliedCapRate, premiumToNav, sensitivity } from './nav.ts'
 import type { ReitDetail } from './types.ts'
 
 /**
- * The table in README.md, typed from the 3Q26 company reports (thousands of dollars, prices of December 29, 2026).
+ * The table in data/curated/README.md, typed from the 3Q26 reports of two companies (thousands of dollars, prices of December 29, 2026).
  * It does not read the data files, so it fails if the formula changes and stays still when the data moves on.
  */
-const CASE = {
+const CHECKED = {
   CUZ: {
     noiQuarter: 176_172, cap: 0.08, debt: 3_579_763, cash: 5_213, jv: 195_700, development: 277_366, other: 77_940, liabilities: 436_647, partners: 9_204, units: 165_813, price: 29.95,
     expected: { property: 8_808_600, nav: 5_339_205, perShare: 32.2, discount: 0.07, implied: 0.0835 },
@@ -19,12 +19,12 @@ const CASE = {
   },
 } as const
 
-const inputs = (c: (typeof CASE)[keyof typeof CASE]) => ({
+const inputs = (c: (typeof CHECKED)[keyof typeof CHECKED]) => ({
   noi: c.noiQuarter * 4, capRate: c.cap, netDebt: c.debt - c.cash, otherAssets: c.jv + c.development + c.other, otherLiabilities: c.liabilities + c.partners, units: c.units,
 })
 
-describe.each(Object.entries(CASE))('%s in 3Q26', (ticker, c) => {
-  it('adds up to the NAV in the README', () => {
+describe.each(Object.entries(CHECKED))('%s in 3Q26', (ticker, c) => {
+  it('adds up to the NAV in the table', () => {
     const r = computeNav(inputs(c))
     expect(r.propertyValue.value).toBeCloseTo(c.expected.property, 0)
     expect(r.nav.value).toBeCloseTo(c.expected.nav, 0)
@@ -57,9 +57,9 @@ describe.each(Object.entries(CASE))('%s in 3Q26', (ticker, c) => {
   })
 })
 
-it('Essex loses most of its lead once corporate property management is charged', () => {
-  const i = inputs(CASE.ESS)
+it('charging corporate property management lowers the NAV of ESS', () => {
+  const i = inputs(CHECKED.ESS)
   const r = computeNav({ ...i, noi: i.noi - 13_400 * 4 })
   expect(r.navPerShare.value).toBeCloseTo(300.93, 1)
-  expect(-premiumToNav(CASE.ESS.price, r.navPerShare).value!).toBeCloseTo(0.071, 3)
+  expect(-premiumToNav(CHECKED.ESS.price, r.navPerShare).value!).toBeCloseTo(0.071, 3)
 })

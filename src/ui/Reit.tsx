@@ -1,20 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { guideFor } from '../core/assumptions.ts'
 import { caveatsFor } from '../core/caveats.ts'
 import { payoutRatio, priceMultiple } from '../core/ffo.ts'
 import { fmtBig, fmtDate, fmtMult, fmtNum, fmtPct, fmtSignedPct, fmtUsd } from '../core/format.ts'
 import { bullBear, verdict } from '../core/narrative.ts'
-import type { DataIndex, Datum, QuarterField, ReitDetail } from '../core/types.ts'
+import type { CuratedPoint, DataIndex, Datum, QuarterField, ReitDetail } from '../core/types.ts'
 import { valueReit, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Failure, Loading } from './App.tsx'
 import { Columns, Empty, PriceVsNav } from './charts.tsx'
 import { CapRuler, ExportButton, Gap, lower } from './controls.tsx'
 import { useReit } from './data.ts'
 import { Evidence } from './Evidence.tsx'
-import { change } from './Home.tsx'
+import { PriceChart } from './PriceChart.tsx'
+import { change } from './Sidebar.tsx'
 import { Num, calcDatum } from './Source.tsx'
-import { assumptionsFor, useStore } from './store.ts'
+import { assumptionsFor, set, toggleMine, useStore } from './store.ts'
 import { Bridge, BridgeMissing, navHistory, NoiBasisPicker, Sensitivity } from './valuationParts.tsx'
 
 export function Reit({ ticker, ix }: { ticker: string; ix: DataIndex }) {
@@ -35,62 +36,80 @@ export function Section({ title, sub, children, id }: { title: string; sub?: Rea
 
 export function PriceLine({ r }: { r: ReitDetail }) {
   const c = change(r)
+  if (r.price.close === null) return <p className="quote num-na">{`Price unavailable. ${r.price.why}.`}</p>
+  const d = r.price.close - (r.price.prevClose ?? r.price.close)
   return (
     <p className="quote">
-      {r.price.close === null ? <span className="num-na">Price unavailable. {r.price.why}.</span> : <><b>{fmtUsd(r.price.close)}</b> {c !== null && <span className={c > 0 ? 'pos' : c < 0 ? 'neg' : ''}>{fmtSignedPct(c, 2)}</span>} <span className="muted">close, {fmtDate(r.price.date)}</span></>}
+      <b>{fmtNum(r.price.close, 2)}</b>
+      {c !== null && <span className={c > 0 ? 'pos' : c < 0 ? 'neg' : ''}>{`${d > 0 ? '+' : ''}${fmtNum(d, 2)} (${fmtSignedPct(c, 2)})`}</span>}
+      <small>{`Close, ${fmtDate(r.price.date)}`}</small>
     </p>
   )
 }
 
-/** Second bar of the page, like a product page: name, sections and the main action. */
+/** Bar at the top of a page. The name shows up once the page title has scrolled away, as in Stocks. */
 export function LocalNav({ name, items, children }: { name: ReactNode; items: [string, string][]; children?: ReactNode }) {
   const [on, setOn] = useState(items[0]?.[0])
+  const [past, setPast] = useState(false)
   useEffect(() => {
     const f = () => {
       let cur = items[0]?.[0]
       for (const [id] of items) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < 160) cur = id }
       setOn(cur)
+      setPast(scrollY > 70)
     }
     f()
     addEventListener('scroll', f, { passive: true })
     return () => removeEventListener('scroll', f)
   }, [items])
   return (
-    <div className="local no-print"><div className="wrap local-in">
-      <span className="local-name">{name}</span>
+    <div className="local no-print" data-past={past || undefined}><div className="wrap local-in">
+      <Link className="back" href="/" aria-label="Back to the list"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" /></svg><span>REITs</span></Link>
+      <span className="local-name" translate="no">{name}</span>
       <div className="local-links">{items.map(([id, t]) => <button key={id} aria-current={on === id ? 'true' : undefined} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{t}</button>)}</div>
       <div className="local-act">{children}</div>
     </div></div>
   )
 }
 
-const EQUITY_NAV: [string, string][] = [['overview', 'Overview'], ['math', 'NAV math'], ['sensitivity', 'Sensitivity'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
-const MORTGAGE_NAV: [string, string][] = [['overview', 'Overview'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
+const EQUITY_NAV: [string, string][] = [['overview', 'Price'], ['value', 'NAV'], ['math', 'Math'], ['sensitivity', 'Sensitivity'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
+const MORTGAGE_NAV: [string, string][] = [['overview', 'Price'], ['value', 'Book value'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
+export const MAX_PICKED = 5
 
 function Page({ r }: { r: ReitDetail }) {
   const s = useStore()
+  const [, go] = useLocation()
   const a = assumptionsFor(r, s)
   const v = valueReit(r, a)
   const bb = bullBear(r, v)
   const gaps = [...caveatsFor(r, a), ...(r.curated?.gaps ?? [])]
+  const mine = s.mine.includes(r.ticker)
+  const compare = () => {
+    const picked = s.picked.includes(r.ticker) ? s.picked : [...s.picked, r.ticker].slice(-MAX_PICKED)
+    set({ picked })
+    go(`/compare/${picked.join('+')}`)
+  }
   return (
     <>
-      <LocalNav name={<>{r.ticker}<small>{r.name}</small></>} items={v.applicable ? EQUITY_NAV : MORTGAGE_NAV}>
-        <Link className="btn btn-quiet" href={`/compare/${r.ticker}`}>Compare</Link><ExportButton />
+      <LocalNav name={<><b>{r.ticker}</b><small>{r.name}</small></>} items={v.applicable ? EQUITY_NAV : MORTGAGE_NAV}>
+        <button className={`btn ${mine ? 'btn-on' : ''}`} aria-pressed={mine} aria-label={mine ? 'Remove from My REITs' : 'Add to My REITs'} onClick={() => toggleMine(r.ticker)}>{mine ? 'Added' : 'Add'}</button>
+        <button className="btn" onClick={compare}>Compare</button><ExportButton />
       </LocalNav>
       <article className="wrap reit">
         <header className="reit-head" id="overview">
-          <p className="eyebrow">{r.exchange}: {r.ticker}</p>
-          <h1>{r.name}</h1>
+          <h1 translate="no">{r.ticker}</h1><p className="reit-name" translate="no">{r.name}</p>
           <PriceLine r={r} />
-          <p className="muted reit-meta">{r.sector === r.subsector ? r.sector : `${r.sector}, ${lower(r.subsector)}`}. Last reported quarter: {r.quarterLabel}, ended {fmtDate(r.quarterEnd)}, filed {fmtDate(r.filedAt)}. Data collected {fmtDate(r.updatedAt)}.</p>
+          <p className="reit-meta">{`${r.exchange}, USD. ${r.sector === r.subsector ? r.sector : `${r.sector}, ${lower(r.subsector)}`}.`}</p>
         </header>
+        <PriceChart points={r.priceHistory} nav={v.navPerShare.value} ticker={r.ticker} />
+        <Stats r={r} v={v} />
+        <p className="fine filed">{`Company figures are for ${r.quarterLabel}, ended ${fmtDate(r.quarterEnd)} and filed ${fmtDate(r.filedAt)}.`} <span className="no-print">Click any number to see where it comes from.</span></p>
 
         {v.applicable ? <Hero r={r} v={v} a={a} /> : <MortgageHero r={r} v={v} />}
 
         <section className="sides" aria-label="Both sides">
-          <Side title="A buyer would say" pts={r.curated ? [...bb.bull.filter((p) => p.price).map((p) => p.text), ...r.curated.strengths.map((p) => p.text)].slice(0, 3) : bb.bull.map((p) => p.text)} empty="The numbers available do not make a strong case to buy." />
-          <Side title="A seller would say" pts={r.curated ? [...bb.bear.filter((p) => p.price).map((p) => p.text), ...r.curated.weaknesses.map((p) => p.text)].slice(0, 3) : bb.bear.map((p) => p.text)} empty="The numbers available do not make a strong case to sell." />
+          <Side title="A buyer would say" pts={bb.bull.map((p) => p.text)} empty="The numbers available do not make a strong case to buy." />
+          <Side title="A seller would say" pts={bb.bear.map((p) => p.text)} empty="The numbers available do not make a strong case to sell." />
         </section>
 
         {v.applicable && <>
@@ -104,6 +123,7 @@ function Page({ r }: { r: ReitDetail }) {
 
         <Trends r={r} />
         <Metrics r={r} v={v} />
+        {r.curated && <Section id="notes" title="From the company's own reports" sub="Read by hand, with the page each point comes from."><Notes r={r} /></Section>}
         <Section id="gaps" title="Where this math can mislead" sub="What it simplifies, and which way that pushes the result.">
           <Caveats list={gaps} />
         </Section>
@@ -113,61 +133,67 @@ function Page({ r }: { r: ReitDetail }) {
   )
 }
 
+/** The grid under the chart: three lines per column, as in Stocks. */
+function Stats({ r, v }: { r: ReitDetail; v: Valuation }) {
+  const S = r.sources
+  const src = S.find((x) => x.kind === 'price')
+  const day = (x: number | undefined): Datum => (x === undefined ? { v: null, why: 'The price source gives only the close' } : { v: x, m: 'market', ...(r.price.date ? { end: r.price.date } : {}), ...(src ? { s: [src.id] } : {}) })
+  const p = (x: number | null) => fmtNum(x, 2)
+  const d = r.price.day
+  const M = r.category === 'mortgage'
+  const units = (x: number | null) => (x === null ? 'n/a' : `${fmtNum(x / 1e6, 1)}M`)
+  const cols: [string, Datum, (x: number | null) => string, string?][][] = [
+    [['Open', day(d?.open), p], ['High', day(d?.high), p], ['Low', day(d?.low), p]],
+    [['Volume', day(d?.volume), (x) => fmtBig(x, false)], ['Market cap', calcDatum(v.marketCap, 'Price times diluted shares and units', r.units), fmtBig], ['Shares, units', r.units, units, 'Diluted shares and units']],
+    M ? [['Book/share', r.bookPerShare, fmtUsd, 'Book value per share'], ['Price/book', calcDatum(v.priceToBook, 'Price over common equity per share', r.bookPerShare), (x) => fmtMult(x, 2), 'Price to book'], ['Yield', calcDatum(v.dividendYield, r.dividendAnnual.note ?? 'Annualized dividend over price', r.dividendAnnual), fmtPct, 'Dividend yield']]
+      : [['FFO/share', r.ffoPerShareQ, fmtUsd, `FFO per share, ${r.quarterLabel}`], ['P/FFO', calcDatum(v.pFfo, 'Price divided by twelve-month FFO per share', r.ffoPerShareLtm), fmtMult, 'Price to FFO, last 12 months'], ['Yield', calcDatum(v.dividendYield, r.dividendAnnual.note ?? 'Annualized dividend over price', r.dividendAnnual), fmtPct, 'Dividend yield']],
+    [['Net debt', r.netDebt, fmtBig], M ? ['Dividend/year', r.dividendAnnual, fmtUsd, 'Dividend per share, annualized'] : ['Debt/EBITDAre', r.netDebtToEbitdare, fmtMult, 'Net debt to EBITDAre'], ['Ent. value', calcDatum(v.enterpriseValue, 'Market cap plus net debt, preferred stock and outside partners', r.units, r.netDebt), fmtBig, 'Enterprise value']],
+  ]
+  return <div className="stats">{cols.map((c, i) => <dl key={i}>{c.map(([k, x, f, t]) => <div key={k}><dt>{k}</dt><dd>{x.v === null ? <Num d={x} f={f} title={t ?? k} sources={S} short /> : <Num d={x} f={f} title={t ?? k} sources={S} />}</dd></div>)}</dl>)}</div>
+}
+
+export function Notes({ r }: { r: ReitDetail }) {
+  const c = r.curated
+  if (!c) return null
+  const list = (t: string, p: CuratedPoint[]) => <div className="card points"><h3>{t}</h3><ul>{p.map((x) => <li key={x.text}>{x.text}{x.url && <> <a href={x.url} target="_blank" rel="noreferrer">{x.source ?? 'source'}</a></>}</li>)}</ul></div>
+  return <div className="notes">{list('Strengths', c.strengths)}{list('Weaknesses', c.weaknesses)}{list('Risks', c.risks)}</div>
+}
+
 export function Caveats({ list }: { list: ReturnType<typeof caveatsFor> }) {
   return <ul className="caveats">{list.map((c) => <li key={c.id}><h3>{c.title}</h3><p>{c.text}</p>{c.effect !== 'unclear' && <span className="effect">{c.effect === 'inflates' ? 'Makes NAV look too high' : 'Makes NAV look too low'}</span>}</li>)}</ul>
 }
 
 function Hero({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumptions }) {
-  const S = r.sources
   return (
-    <>
-      <section className="card hero" aria-label="Summary">
-        <div className="hero-main">
-          <p className="hero-label">Estimated NAV per share</p>
-          <p className="hero-num">{v.navPerShare.value === null ? <Num d={{ v: null, why: v.navPerShare.reason }} f={fmtUsd} title="NAV per share" /> : fmtUsd(v.navPerShare.value)}</p>
-          <Gap c={v.premium} size="lg" />
-          <p className="verdict">{verdict(v)}</p>
-        </div>
-        <div className="hero-ctl">
-          <CapRuler r={r} cap={a.capRate} implied={v.impliedCap} premium={v.premium} />
-          <NoiBasisPicker r={r} />
-        </div>
-      </section>
-      <dl className="facts">
-        <Fact k="FFO per share"><Num d={r.ffoPerShareQ} f={fmtUsd} title={`FFO per share, ${r.quarterLabel}`} sources={S} /><small>{r.quarterLabel}</small></Fact>
-        <Fact k="Price to FFO"><Num d={calcDatum(v.pFfo, 'Price divided by twelve-month FFO per share', r.ffoPerShareLtm)} f={fmtMult} title="Price to FFO" sources={S} /><small>last 12 months</small></Fact>
-        <Fact k="Dividend yield"><Num d={calcDatum(v.dividendYield, r.dividendAnnual.note ?? 'Annualized dividend over price', r.dividendAnnual)} f={fmtPct} title="Dividend yield" sources={S} /><small>{r.dividendAnnual.v !== null ? `${fmtUsd(r.dividendAnnual.v)} a year` : ''}</small></Fact>
-        <Fact k="Market cap"><Num d={calcDatum(v.marketCap, 'Price times diluted shares and units', r.units)} f={fmtBig} title="Market cap" sources={S} /><small>{r.units.v !== null ? `${fmtNum(r.units.v / 1e6, 1)}M shares and units` : ''}</small></Fact>
-        <Fact k="Enterprise value"><Num d={calcDatum(v.enterpriseValue, 'Market cap plus net debt, preferred stock and outside partners', r.units, r.netDebt)} f={fmtBig} title="Enterprise value" sources={S} /><small>equity plus net debt</small></Fact>
-        <Fact k="Net debt"><Num d={r.netDebt} f={fmtBig} title="Net debt" sources={S} /><small>{r.netDebtToEbitdare.v !== null ? `${fmtMult(r.netDebtToEbitdare.v)} EBITDAre` : ''}</small></Fact>
-      </dl>
-    </>
+    <section className="card hero" id="value" aria-label="Net asset value">
+      <div className="hero-main">
+        <h2 className="hero-label">Estimated NAV per share</h2>
+        <p className="hero-num">{v.navPerShare.value === null ? <Num d={{ v: null, why: v.navPerShare.reason }} f={fmtUsd} title="NAV per share" /> : fmtUsd(v.navPerShare.value)}</p>
+        <Gap c={v.premium} size="lg" />
+        <p className="verdict">{verdict(v)}</p>
+      </div>
+      <div className="hero-ctl">
+        <CapRuler r={r} cap={a.capRate} implied={v.impliedCap} premium={v.premium} />
+        <NoiBasisPicker r={r} />
+      </div>
+    </section>
   )
 }
 
 function MortgageHero({ r, v }: { r: ReitDetail; v: Valuation }) {
   return (
-    <>
-      <section className="card hero hero-mortgage" aria-label="Summary">
-        <div className="hero-main">
-          <p className="hero-label">Book value per share</p>
-          <p className="hero-num"><Num d={r.bookPerShare} f={fmtUsd} title="Book value per share" sources={r.sources} /></p>
-          <p className="verdict">{v.priceToBook.value !== null ? `The stock trades at ${fmtMult(v.priceToBook.value, 2)} book. ` : ''}{guideFor('mortgage').fitNote}</p>
-        </div>
-      </section>
-      <dl className="facts facts-3">
-        <Fact k="Dividend yield"><Num d={calcDatum(v.dividendYield, r.dividendAnnual.note ?? '', r.dividendAnnual)} f={fmtPct} title="Dividend yield" sources={r.sources} /></Fact>
-        <Fact k="Market cap"><Num d={calcDatum(v.marketCap, 'Price times diluted shares', r.units)} f={fmtBig} title="Market cap" sources={r.sources} /></Fact>
-        <Fact k="Net debt"><Num d={r.netDebt} f={fmtBig} title="Net debt" sources={r.sources} /></Fact>
-      </dl>
-    </>
+    <section className="card hero hero-mortgage" id="value" aria-label="Book value">
+      <div className="hero-main">
+        <h2 className="hero-label">Book value per share</h2>
+        <p className="hero-num"><Num d={r.bookPerShare} f={fmtUsd} title="Book value per share" sources={r.sources} /></p>
+        <p className="verdict">{`${v.priceToBook.value !== null ? `The stock trades at ${fmtMult(v.priceToBook.value, 2)} book. ` : ''}${guideFor('mortgage').fitNote}`}</p>
+      </div>
+    </section>
   )
 }
 
-const Fact = ({ k, children }: { k: string; children: ReactNode }) => <div><dt>{k}</dt><dd>{children}</dd></div>
-
 export function Side({ title, pts, empty }: { title: string; pts: string[]; empty: string }) {
-  return <div className="card side"><h2>{title}</h2>{pts.length ? <ul>{pts.map((p) => <li key={p}>{p}</li>)}</ul> : <p className="muted">{empty}</p>}</div>
+  return <div className="card side"><h3>{title}</h3>{pts.length ? <ul>{pts.map((p) => <li key={p}>{p}</li>)}</ul> : <p className="muted">{empty}</p>}</div>
 }
 
 function Trends({ r }: { r: ReitDetail }) {

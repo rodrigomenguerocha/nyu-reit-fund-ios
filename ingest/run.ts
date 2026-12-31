@@ -14,7 +14,7 @@ import { FactStore, days } from './xbrl.ts'
 
 /**
  * npm run data                       everything, with a 20-hour cache
- * npm run data -- --tickers=CUZ,ESS  only some companies
+ * npm run data -- --tickers=PLD,O  only some companies
  * npm run data -- --refresh          ignore the cache
  * npm run data:prices                new prices, filings from cache
  */

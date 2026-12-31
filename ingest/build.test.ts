@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReit, summarize, weekly, type BuildInput } from './build.ts'
+import { buildReit, summarize, thin, type BuildInput } from './build.ts'
 import { FactStore, type Fact } from './xbrl.ts'
 
 // Minimal made-up company: one quarter with lines that are easy to add up by hand
@@ -57,7 +57,9 @@ describe('building a REIT record', () => {
     expect('quarters' in s).toBe(false)
     expect(s.sources).toEqual([])
   })
-  it('weekly history keeps the last close of each week', () => {
-    expect(weekly([{ d: '2026-12-21', c: 1 }, { d: '2026-12-24', c: 2 }, { d: '2026-12-28', c: 3 }])).toEqual([{ d: '2026-12-24', c: 2 }, { d: '2026-12-28', c: 3 }])
+  it('history keeps every recent close and one a week before that', () => {
+    const old = [{ d: '2026-01-05', c: 1 }, { d: '2026-01-08', c: 2 }]
+    const recent = [{ d: '2026-12-21', c: 3 }, { d: '2026-12-24', c: 4 }, { d: '2026-12-28', c: 5 }]
+    expect(thin([...old, ...recent])).toEqual([old[1], ...recent])
   })
 })

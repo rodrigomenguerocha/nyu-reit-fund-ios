@@ -109,7 +109,7 @@ export function SearchBox({ reits, onPick, placeholder = 'Search by name or tick
   const ref = useRef<HTMLInputElement>(null)
   const hits = useMemo(() => searchReits(q, reits).slice(0, 8), [q, reits])
   useEffect(() => {
-    if (!big) return
+    if (big) return
     const k = (e: KeyboardEvent) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) { e.preventDefault(); ref.current?.focus() } }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
@@ -129,10 +129,10 @@ export function SearchBox({ reits, onPick, placeholder = 'Search by name or tick
         }} />
       {show && (
         <ul className="search-pop" id={id} role="listbox">
-          {hits.length === 0 && <li className="search-none">No REIT matches "{q}". Try a ticker, such as CUZ.</li>}
+          {hits.length === 0 && <li className="search-none">{`No match for "${q}". Try the ticker or part of the name.`}</li>}
           {hits.map((r, k) => (
             <li key={r.ticker} id={`${id}-${k}`} role="option" aria-selected={k === i} onPointerDown={(e) => { e.preventDefault(); pick(r) }} onPointerEnter={() => setI(k)}>
-              <b>{r.ticker}</b><span>{r.name}</span><em>{r.sector}</em>
+              <b translate="no">{r.ticker}</b><span translate="no">{r.name}</span><em>{r.sector}</em>
             </li>
           ))}
         </ul>
