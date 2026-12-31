@@ -42,7 +42,7 @@ export function PriceLine({ r }: { r: ReitDetail }) {
     <p className="quote">
       <b>{fmtNum(r.price.close, 2)}</b>
       {c !== null && <span className={c > 0 ? 'pos' : c < 0 ? 'neg' : ''}>{`${d > 0 ? '+' : ''}${fmtNum(d, 2)} (${fmtSignedPct(c, 2)})`}</span>}
-      <small>{`Close, ${fmtDate(r.price.date)}`}</small>
+      {r.price.stopped ? <small className="warn">{`Last close on file, ${fmtDate(r.price.date)}. The stock may have been bought, delisted or renamed.`}</small> : <small>{`Close, ${fmtDate(r.price.date)}`}</small>}
     </p>
   )
 }

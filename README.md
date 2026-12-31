@@ -105,8 +105,9 @@ The accounting data has traps, and a wrong NAV is worse than no NAV. The pipelin
 
 - NOI is calculated by two routes. If they disagree, or if the NOI margin jumps more than six points from the company's own history, confidence drops to low.
 - FFO is dropped when outside partners own a large share and the company does not tag the adjustment, or when the result is far from neighboring quarters.
+- A stock with no close for more than a week is marked as stopped and leaves the ranking. In this snapshot: AHT, CHMI, LXP and SITC.
 - Share counts are dropped when operating partnership units are missing and matter.
-- The ranking in Market overview uses only companies that pass every check. In this snapshot that is 32 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
+- The ranking in Market overview uses only companies that pass every check. In this snapshot that is 31 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".
 
 ## Check the math by hand
 

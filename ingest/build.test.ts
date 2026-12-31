@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReit, summarize, thin, type BuildInput } from './build.ts'
+import { buildReit, markStopped, summarize, thin, type BuildInput } from './build.ts'
 import { FactStore, type Fact } from './xbrl.ts'
 
 // Minimal made-up company: one quarter with lines that are easy to add up by hand
@@ -62,4 +62,11 @@ describe('building a REIT record', () => {
     const recent = [{ d: '2026-12-21', c: 3 }, { d: '2026-12-24', c: 4 }, { d: '2026-12-28', c: 5 }]
     expect(thin([...old, ...recent])).toEqual([old[1], ...recent])
   })
+})
+
+it('marks a stock that stopped trading, and only that one', () => {
+  const q = (date: string | null) => ({ price: { close: 1, prevClose: 1, date, provider: 'x' } as { close: number; prevClose: number; date: string | null; provider: string; stopped?: true } })
+  const all = [q('2026-12-30'), q('2026-12-23'), q('2026-12-04'), q(null)]
+  expect(markStopped(all)).toEqual([all[2]])
+  expect(all.map((r) => r.price.stopped)).toEqual([undefined, undefined, true, undefined])
 })

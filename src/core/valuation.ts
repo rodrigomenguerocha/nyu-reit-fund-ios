@@ -1,3 +1,4 @@
+import { fmtDate } from './format.ts'
 import { guideFor } from './assumptions.ts'
 import { computeNav, impliedCapRate, premiumToNav, type NavInputs } from './nav.ts'
 import { dividendYield, priceMultiple } from './ffo.ts'
@@ -69,6 +70,7 @@ export interface Valuation {
 /** Why a REIT should stay out of the rankings, or null if its discount can be compared with the others. */
 export function rankIssue(r: ReitSummary): string | null {
   if (r.category !== 'equity') return 'Mortgage REIT'
+  if (r.price.stopped) return `No closing price after ${fmtDate(r.price.date)}`
   if (guideFor(r.capKey).fit !== 'good') return 'A cap rate describes this business badly'
   if (r.noiConfidence === null || r.noiConfidence === 'low') return 'Low-confidence NOI'
   return r.structureIssue

@@ -78,6 +78,8 @@ export interface PriceQuote {
   why?: string
   /** The rest of that trading day, when the source gives it */
   day?: { open: number; high: number; low: number; volume: number }
+  /** No close for more than a week while the others kept trading: bought, delisted or renamed */
+  stopped?: true
 }
 
 export interface NoiSet {

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DataIndex, ReitDetail } from '../src/core/types.ts'
-import { buildReit, summarize, type CuratedFile, type ReleaseInput } from './build.ts'
+import { buildReit, markStopped, summarize, type CuratedFile, type ReleaseInput } from './build.ts'
 import { canReadDocuments, companyFacts, propertyOwners, releaseExhibits, submissions, type Filing } from './edgar.ts'
 import { get } from './http.ts'
 import { displayName } from './names.ts'
@@ -115,6 +115,7 @@ if (!only) {
     })
   } catch (e) { console.warn(`Search for new REITs failed: ${(e as Error).message}`) }
 
+  for (const d of markStopped(details)) await writeFile(join(OUT, 'reits', `${d.ticker}.json`), JSON.stringify(d))
   details.sort((a, b) => a.ticker.localeCompare(b.ticker))
   const index: DataIndex = { generatedAt: now, dataset: 'real', priceProvider: details.find((d) => d.price.provider)?.price.provider ?? null, reits: details.map(summarize), excluded: excluded.sort((a, b) => a.ticker.localeCompare(b.ticker)) }
   await writeFile(join(OUT, 'index.json'), JSON.stringify(index))

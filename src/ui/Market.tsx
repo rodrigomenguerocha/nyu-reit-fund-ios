@@ -115,7 +115,7 @@ export function Market({ ix }: { ix: DataIndex }) {
               {shown.slice(0, limit).map(({ r, v, cap }) => (
                 <tr key={r.ticker} onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) go(`/reit/${r.ticker}`) }}>
                   <th scope="row"><Link href={`/reit/${r.ticker}`}><b translate="no">{r.ticker}</b><span translate="no">{r.name}</span></Link></th>
-                  <td data-l="Price" className="c-price">{fmtUsd(r.price.close)}{change(r) !== null && <small className={change(r)! > 0 ? 'pos' : change(r)! < 0 ? 'neg' : ''}>{fmtSignedPct(change(r), 1)}</small>}</td>
+                  <td data-l="Price" className="c-price">{fmtUsd(r.price.close)}{change(r) !== null && <small className={change(r)! > 0 ? 'pos' : change(r)! < 0 ? 'neg' : ''}>{fmtSignedPct(change(r), 1)}</small>}{r.price.stopped && <small className="warn">{fmtDate(r.price.date)}</small>}</td>
                   {cat === 'equity' ? <>
                     <td data-l="NAV per share" title={v.navPerShare.reason}>{fmtUsd(v.navPerShare.value)}{r.noiConfidence === 'low' ? <small className="warn">uncertain NOI</small> : v.navPerShare.value !== null && rankIssue(r) ? <small title={rankIssue(r)!}>rough estimate</small> : null}</td>
                     <td data-l="Price vs. NAV" className="c-gap"><Gap c={v.premium} /></td>

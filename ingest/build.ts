@@ -401,6 +401,16 @@ export function thin(points: { d: string; c: number }[], days = 185) {
 export const sparkline = (h: { d: string; c: number }[]) => h.slice(-64).reverse().filter((_, i) => i % 2 === 0).reverse().map((p) => p.c)
 
 /** Summary for the list, without history. */
+/** Marks stocks whose last close is more than a week older than the newest one on file. Returns the ones it marked. */
+export function markStopped<T extends { price: PriceQuote }>(all: T[]): T[] {
+  const newest = all.map((r) => r.price.date ?? '').sort().at(-1) ?? ''
+  return all.filter((r) => {
+    if (!r.price.date || Date.parse(newest) - Date.parse(r.price.date) <= 7 * 864e5) return false
+    r.price.stopped = true
+    return true
+  })
+}
+
 export function summarize(d: ReitDetail) {
   const { quarters: _q, priceHistory: _p, dividends: _d, filings: _f, curated: _c, ...s } = d
   const slim = JSON.parse(JSON.stringify(s)) as typeof s

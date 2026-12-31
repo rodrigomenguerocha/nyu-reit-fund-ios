@@ -6,7 +6,8 @@ import { valueReit, type Valuation } from '../core/valuation.ts'
 import { SearchBox } from './controls.tsx'
 import { applyTheme, assumptionsFor, set, useStore, type Shown, type SortBy, type Theme } from './store.ts'
 
-export const change = (r: ReitSummary) => (r.price.close !== null && r.price.prevClose ? r.price.close / r.price.prevClose - 1 : null)
+/** One-day change. A stock that stopped trading has none to show. */
+export const change = (r: ReitSummary) => (!r.price.stopped && r.price.close !== null && r.price.prevClose ? r.price.close / r.price.prevClose - 1 : null)
 const SHOWN: { v: Shown; label: string }[] = [{ v: 'change', label: 'Price change' }, { v: 'premium', label: 'Price vs. NAV' }, { v: 'implied', label: 'Implied cap rate' }, { v: 'yield', label: 'Dividend yield' }, { v: 'mcap', label: 'Market cap' }]
 const next = (v: Shown) => SHOWN[(SHOWN.findIndex((x) => x.v === v) + 1) % SHOWN.length]!.v
 
