@@ -143,6 +143,8 @@ export interface ReitSummary {
   noiConfidenceWhy: string | null
   /** Who owns what is not clear enough in the tagged data to trust per-share figures. null = no issue found */
   structureIssue: string | null
+  /** Joint ventures bring in income, but nothing says what the stakes are worth, so the implied cap rate comes out too low */
+  jvUntagged?: true
   sources: SourceRef[]
   /** About three months of closes, thinned out, for the small chart in the list */
   spark?: number[]
@@ -158,6 +160,35 @@ export interface ReitDetail extends ReitSummary {
   dividends: DividendPoint[]
   filings: { form: string; filed: string; period: string | null; accn: string; url: string }[]
   curated?: CuratedNotes
+  assets?: AssetList
+}
+
+/** What the company owns, one row per property or per region, copied from its own documents (data/assets). */
+export interface AssetList {
+  level: 'property' | 'region'
+  asOf: string
+  /** Quarter the NOI belongs to, as in 3Q26 */
+  period: string
+  /** NOI of the whole company in the same quarter and on the same basis */
+  noiTotal: number | null
+  /** NOI is the published percentage times the total, because the company gives no dollar amount */
+  noiCalculated?: boolean
+  docs: { label: string; where: string; url: string }[]
+  note: string
+  rows: AssetRow[]
+}
+export interface AssetRow {
+  name: string
+  type: string
+  location: string
+  size: number | null
+  unit: 'sq ft' | 'homes'
+  owned: number | null
+  occupied: number | null
+  noi: number | null
+  /** Share of the company's NOI, as published */
+  noiShare: number | null
+  noiWhy?: string
 }
 
 export interface CuratedNotes {

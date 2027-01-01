@@ -15,12 +15,14 @@ npm install
 npm start
 ```
 
-The browser opens at `http://localhost:5173`. The repository already carries a data snapshot from December 30, 2026, so it works without any key.
+The browser opens at `http://localhost:5173`. The repository already carries a data snapshot with December 31, 2026 prices, so it works without any key.
 
 What you can do on screen:
 
 - **List.** Search, filter by property type, sort, and click the colored badge to switch it between price change, price vs. NAV, implied cap rate, dividend yield and market cap. "Add" on a company page puts it in My REITs, saved in your browser.
 - **Company page.** Price and NAV per share on one chart, from one month to two years. NAV moves on the day each 10-Q or 10-K came out. Then the NAV math line by line. Move the cap rate and everything follows.
+- **Cap rates by market.** The average implied cap rate of each market, or of each property type, and which REITs trade below it. Below means expensive next to the peers. Each REIT comes with its NAV per share.
+- **Properties.** On a company page, what it owns: type, location and NOI of each property. Only CUZ (43 properties) and ESS (by county) are loaded so far.
 - **Compare.** Any two to five REITs, side by side. The choice is in the address, so you can send the link.
 - **Acronyms.** Point at one, or tap it on a phone, to see what it means.
 
@@ -80,6 +82,7 @@ Nothing else changes. Market data plans usually limit redistribution, so check y
 | `src/ui/` | React interface |
 | `src/jsx/` | Wraps the text on screen so that acronyms in `src/core/glossary.ts` get their explanation. A new acronym only needs an entry there |
 | `data/curated/` | Company figures read by hand, with document and page. Optional, one file per ticker |
+| `data/assets/` | Property lists copied from company documents, one file per ticker. The shape is `AssetList`, in `src/core/types.ts` |
 | `data/prices/` | Closing prices and dividends |
 | `public/data/` | What the interface reads |
 
@@ -99,6 +102,10 @@ AFFO            = FFO − recurring capex − straight-line rent
 ```
 
 NOI can be the latest quarter times four, the last twelve months, or your own figure. The screen always says which. Starting cap rates by property type live in `src/core/assumptions.ts`. They are opinions, and you can change them on every page.
+
+### Averages by market
+
+`src/core/markets.ts` groups equity REITs and averages the cap rate their share price implies. By size means all the NOI of the market over all its property value. A REIT stays out of the average when its NOI is uncertain, its price stopped, its joint ventures have no stated value or its cap rate falls outside 2.5% to 15%. It still shows in the table, with the reason. A market with fewer than three REITs left, or with mixed property types, shows an average in gray and names nobody as below it. A gap under 25 basis points counts as in line.
 
 ### When a number is held back
 
@@ -121,5 +128,6 @@ The accounting data has traps, and a wrong NAV is worse than no NAV. The pipelin
 - Joint ventures, development and land enter at book value. Debt is not marked to market.
 - One cap rate per property type is a rough tool. It works poorly for hotels, towers, data centers, cold storage, timber and healthcare operators, and those stay out of the ranking.
 - 67 of the 147 equity REITs have a low-confidence NOI, because they tag too little detail or because the calculation does not agree with itself. Five have none. The audit lists them.
+- The property list is missing for every other REIT. It sits in the 10-K (Item 2 and Schedule III), and the SEC only sends full documents to tools that state a contact. Few companies publish NOI per property, so most lists will carry type and location without it.
 - Prices are end-of-day.
 - Mortgage REITs are listed separately and use book value per share, since a cap rate means nothing for a loan portfolio.

@@ -1,0 +1,132 @@
+{
+ "level": "region",
+ "asOf": "2026-09-30",
+ "period": "3Q26",
+ "noiTotal": 340850000,
+ "noiCalculated": true,
+ "docs": [
+  {
+   "label": "3Q26 earnings package",
+   "where": "S-7, portfolio summary by county",
+   "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+  },
+  {
+   "label": "3Q26 earnings package",
+   "where": "S-8, total NOI",
+   "url": "https://s203.q4cdn.com/488215793/files/content_files/ESS-3Q26-Earnings-Package.pdf"
+  }
+ ],
+ "note": "Consolidated communities only. Another 6,997 homes belong to ventures with partners and 543 are in development. NOI is the company's published percentage times its total NOI for the quarter.",
+ "rows": [
+  {
+   "name": "Los Angeles County",
+   "type": "Apartments",
+   "location": "Southern California",
+   "size": 9565,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.147,
+   "noi": 50105000
+  },
+  {
+   "name": "Orange County",
+   "type": "Apartments",
+   "location": "Southern California",
+   "size": 5741,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.108,
+   "noi": 36812000
+  },
+  {
+   "name": "San Diego County",
+   "type": "Apartments",
+   "location": "Southern California",
+   "size": 5449,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.099,
+   "noi": 33744000
+  },
+  {
+   "name": "Ventura County and Other",
+   "type": "Apartments",
+   "location": "Southern California",
+   "size": 2760,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.049,
+   "noi": 16702000
+  },
+  {
+   "name": "Santa Clara County",
+   "type": "Apartments",
+   "location": "Northern California",
+   "size": 10673,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.235,
+   "noi": 80100000
+  },
+  {
+   "name": "Alameda County",
+   "type": "Apartments",
+   "location": "Northern California",
+   "size": 3970,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.066,
+   "noi": 22496000
+  },
+  {
+   "name": "San Mateo County",
+   "type": "Apartments",
+   "location": "Northern California",
+   "size": 2483,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.057,
+   "noi": 19428000
+  },
+  {
+   "name": "Contra Costa County",
+   "type": "Apartments",
+   "location": "Northern California",
+   "size": 2619,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.047,
+   "noi": 16020000
+  },
+  {
+   "name": "San Francisco",
+   "type": "Apartments",
+   "location": "Northern California",
+   "size": 1356,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.027,
+   "noi": 9203000
+  },
+  {
+   "name": "Seattle Metro",
+   "type": "Apartments",
+   "location": "Washington",
+   "size": 10823,
+   "unit": "homes",
+   "owned": null,
+   "occupied": null,
+   "noiShare": 0.165,
+   "noi": 56240000
+  }
+ ]
+}

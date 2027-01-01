@@ -23,6 +23,9 @@ export function Method({ ix }: { ix: DataIndex }) {
         <p>The same math in reverse: the cap rate at which NAV would equal the share price.</p>
         <p className="formula">Implied cap rate = NOI ÷ (price × shares and units + net debt + other liabilities − other assets)</p>
         <p>If it is above the cap rate you think is fair, the stock trades at a discount. If it is below, at a premium.</p></section>
+      <section><h2>Average of a market</h2>
+        <p>The cap rate page averages the implied cap rates of REITs in the same market. By size adds up all their NOI and divides it by all their property value. Simple gives every REIT the same weight, and Median takes the one in the middle. REITs with uncertain NOI, a stopped price, joint ventures with no stated value, or a cap rate outside 2.5% to 15% are shown but not counted.</p>
+        <p>A REIT below the average is expensive next to its peers, because investors accept less NOI for each dollar they pay.</p></section>
       <section><h2>NOI</h2>
         <p>NOI is not an official accounting measure and the SEC data does not include it. It is calculated up to three ways: revenue minus property expenses; operating income plus depreciation and overhead; and net income with interest, depreciation and non-operating items added back. Confidence is high when two of them agree within 4%, medium within 10%, and low when they disagree or only one is possible.</p>
         {noi.length > 0 && <p>{`Today ${noi.length} of ${eq.length} equity REITs have an NOI: ${by('high')} with high confidence, ${by('medium')} medium and ${by('low')} low. When someone has read a company's own report by hand, that NOI replaces the calculated one.`}</p>}

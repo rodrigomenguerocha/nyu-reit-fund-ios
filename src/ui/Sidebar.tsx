@@ -47,6 +47,7 @@ export function Sidebar({ ix }: { ix: DataIndex }) {
         <SearchBox reits={ix.reits} />
         <nav className="side-nav" aria-label="Main">
           <Link href="/market" aria-current={loc === '/market' || loc === '/' ? 'page' : undefined}><b>Market overview</b><span>Discounts, premiums and every REIT in a table</span></Link>
+          <Link href="/cap-rates" aria-current={loc.startsWith('/cap-rates') ? 'page' : undefined}><b>Cap rates by market</b><span>Who trades below the average of its peers</span></Link>
           <Link href="/compare" aria-current={loc.startsWith('/compare') ? 'page' : undefined}><b>Compare</b><span translate="no">{s.picked.length ? s.picked.join(', ') : 'Pick any two to five'}</span></Link>
         </nav>
         <div className="side-ctl">

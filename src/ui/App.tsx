@@ -3,6 +3,7 @@ import { Link, Redirect, Route, Router, Switch, useLocation } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { fmtDate } from '../core/format.ts'
 import type { DataIndex } from '../core/types.ts'
+import { CapRates } from './CapRates.tsx'
 import { Compare } from './Compare.tsx'
 import { useIndex } from './data.ts'
 import { Market } from './Market.tsx'
@@ -15,6 +16,7 @@ import { Terms } from './Terms.tsx'
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
   { href: '/', label: 'REITs', icon: <><path d="M4 7h9M4 12h9M4 17h9" /><path d="m16 15 2-4 2 3 1.5-5" /></> },
   { href: '/market', label: 'Market', icon: <><path d="M4 20V9.5L10 6v14" /><path d="M10 20V4l10 4v12" /><path d="M3 20h18M14 10.5v.01M17 11.5v.01M14 14v.01M17 15v.01" /></> },
+  { href: '/cap-rates', label: 'Cap rates', icon: <><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="11" cy="17" r="2" /></> },
   { href: '/compare', label: 'Compare', icon: <path d="M5 20v-7M10 20V9M15 20v-5M20 20V5" /> },
   { href: '/method', label: 'Glossary', icon: <><rect x="5" y="3.5" width="14" height="17" rx="3" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></> },
 ]
@@ -25,7 +27,7 @@ function Shell() {
   const ix = useIndex()
   useEffect(() => { scrollTo(0, 0) }, [loc.split('/')[1], loc.startsWith('/reit') ? loc : '']) // eslint-disable-line
   useEffect(() => {
-    const t = loc.startsWith('/reit/') ? loc.split('/')[2]!.toUpperCase() : loc.startsWith('/compare') ? 'Compare' : loc === '/method' ? 'Method and glossary' : loc === '/market' ? 'Market overview' : ''
+    const t = loc.startsWith('/reit/') ? loc.split('/')[2]!.toUpperCase() : loc.startsWith('/compare') ? 'Compare' : loc === '/method' ? 'Method and glossary' : loc === '/market' ? 'Market overview' : loc.startsWith('/cap-rates') ? 'Cap rates by market' : ''
     document.title = t ? `${t} - REIT NAV` : 'REIT NAV'
   }, [loc])
   return (
@@ -58,6 +60,7 @@ function Pages({ ix }: { ix: DataIndex }) {
     <Switch>
       <Route path="/"><Market ix={ix} /></Route>
       <Route path="/market"><Market ix={ix} /></Route>
+      <Route path="/cap-rates/:id?">{(p) => <CapRates ix={ix} id={p.id ?? ''} />}</Route>
       <Route path="/reit/:t">{(p) => <Reit key={p.t} ticker={p.t.toUpperCase()} ix={ix} />}</Route>
       <Route path="/compare/:list?">{(p) => <Compare ix={ix} list={p.list ?? ''} />}</Route>
       <Route path="/case"><Redirect to="/compare" /></Route>

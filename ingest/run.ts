@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { DataIndex, ReitDetail } from '../src/core/types.ts'
+import type { AssetList, DataIndex, ReitDetail } from '../src/core/types.ts'
 import { buildReit, markStopped, summarize, type CuratedFile, type ReleaseInput } from './build.ts'
 import { canReadDocuments, companyFacts, propertyOwners, releaseExhibits, submissions, type Filing } from './edgar.ts'
 import { get } from './http.ts'
@@ -92,6 +92,8 @@ await pool(targets, 6, async (entry, i) => {
     const d = buildReit({ entry, name: displayName(sub.info.name), cik: entry.cik, exchange: sub.info.exchanges[at] ?? '', filings: sub.filings, store, factsCollectedAt: facts.collectedAt, price: px, releases: rel, now, ...(curated ? { curated } : {}) })
     if (!d.quarterEnd) { excluded.push({ ticker: entry.ticker, name: d.name, why: 'No 10-Q or 10-K with structured data' }); return }
     if (days(d.quarterEnd, now) > 300) { excluded.push({ ticker: entry.ticker, name: d.name, why: `The last quarter with data is ${d.quarterLabel}, too old to compare with today's price` }); return }
+    const af = join(ROOT, 'data', 'assets', `${entry.ticker}.json`)
+    if (existsSync(af)) d.assets = JSON.parse(await readFile(af, 'utf8')) as AssetList
     details.push(d)
     await writeFile(join(OUT, 'reits', `${entry.ticker}.json`), JSON.stringify(d))
     if (only) console.log(`[${i + 1}/${targets.length}] ${entry.ticker} ${d.quarterLabel} NOI ${d.noi.quarterAnnualized.v ? `${(d.noi.quarterAnnualized.v / 1e6).toFixed(0)}M ${d.noiConfidence}` : 'unavailable'}`)

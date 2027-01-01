@@ -76,6 +76,7 @@ export function buildReit(x: BuildInput): ReitDetail {
   const readings = new Map<string, NoiReadings<Built>>()
   const wholeMinority = new Map<string, Datum>()
 
+  const jvUntagged = new Set<string>()
   const issues = new Map<string, string>()
 
   /**
@@ -212,6 +213,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     d.equityCommon = datum(stock(st, 'equity', end), 'Shareholders equity not found')
     const eqInc = flow(st, 'equityIncome', end)
     const jvIncome = d.jvInvestments.v == null && eqInc && plq && plq.v > 0 ? eqInc.v / plq.v : 0
+    if (jvIncome > 0.1) jvUntagged.add(end)
     if (jvIncome > 0.1) d.jvInvestments = { v: null, why: 'The company reports income from joint ventures but does not tag what its stakes are worth' }
     if (!isMortgage) {
       const issue = structureIssue({ jv: d.jvInvestments.v, partners: d.jvInterests.v, equity: d.equityCommon.v, debt: d.debt.v, jvIncome, unitsMissing: unitsMissing ? d.totalUnits.why! : null })
@@ -351,7 +353,7 @@ export function buildReit(x: BuildInput): ReitDetail {
     unsecuredPct: comb(curUnsPct, [sec, uns], 'Unsecured debt over total debt'),
     ffoGrowthYoY: comb(growth(get('ffoPerShare').v, get('ffoPerShare', 4).v), [get('ffoPerShare'), get('ffoPerShare', 4)], 'FFO per share against the same quarter last year'),
     noiConfidence: noiQ.v == null ? null : c0?.c ?? null, noiConfidenceWhy: noiQ.v == null ? null : c0?.why ?? null,
-    structureIssue: x.curated || !q0 ? null : issues.get(q0.end) ?? null,
+    structureIssue: x.curated || !q0 ? null : issues.get(q0.end) ?? null, ...(q0 && !x.curated && jvUntagged.has(q0.end) ? { jvUntagged: true as const } : {}),
     sources: S.list,
     quarters: qs.slice(0, HISTORY).reverse(),
     priceHistory: thin(pts),
@@ -487,7 +489,7 @@ export function markStopped<T extends { price: PriceQuote }>(all: T[]): T[] {
 }
 
 export function summarize(d: ReitDetail) {
-  const { quarters: _q, priceHistory: _p, dividends: _d, filings: _f, curated: _c, ...s } = d
+  const { quarters: _q, priceHistory: _p, dividends: _d, filings: _f, curated: _c, assets: _a, ...s } = d
   const slim = JSON.parse(JSON.stringify(s)) as typeof s
   // Full sources live in each REIT's file; the list only needs period, method and reason
   slim.sources = []

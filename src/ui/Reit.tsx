@@ -13,6 +13,8 @@ import { CapRuler, ExportButton, Gap, lower } from './controls.tsx'
 import { useReit } from './data.ts'
 import { Evidence } from './Evidence.tsx'
 import { PriceChart } from './PriceChart.tsx'
+import { Assets } from './Assets.tsx'
+import { PeerLine } from './CapRates.tsx'
 import { bookHistory, navHistory } from '../core/navHistory.ts'
 import { change } from './Sidebar.tsx'
 import { Num, calcDatum } from './Source.tsx'
@@ -28,7 +30,7 @@ export function Reit({ ticker, ix }: { ticker: string; ix: DataIndex }) {
       ? <Failure title={`${ticker} is not covered`}>{out ? `${out.why}. ` : 'Check the ticker or search by company name. '}<Link href="/">See all REITs</Link></Failure>
       : <Failure title={`${ticker} did not load`} retry={d.retry}>Check the connection to the server and try again.</Failure>
   }
-  return <Page r={d.data} />
+  return <Page r={d.data} ix={ix} />
 }
 
 export function Section({ title, sub, children, id }: { title: string; sub?: ReactNode; children: ReactNode; id?: string }) {
@@ -73,11 +75,11 @@ export function LocalNav({ name, items, children }: { name: ReactNode; items: [s
   )
 }
 
-const EQUITY_NAV: [string, string][] = [['overview', 'Price'], ['value', 'NAV'], ['math', 'Math'], ['sensitivity', 'Sensitivity'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
+const EQUITY_NAV: [string, string][] = [['overview', 'Price'], ['value', 'NAV'], ['assets', 'Properties'], ['math', 'Math'], ['sensitivity', 'Sensitivity'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
 const MORTGAGE_NAV: [string, string][] = [['overview', 'Price'], ['value', 'Book value'], ['trends', 'Trends'], ['metrics', 'Metrics'], ['gaps', 'Gaps'], ['sources', 'Sources']]
 export const MAX_PICKED = 5
 
-function Page({ r }: { r: ReitDetail }) {
+function Page({ r, ix }: { r: ReitDetail; ix: DataIndex }) {
   const s = useStore()
   const [, go] = useLocation()
   const a = assumptionsFor(r, s)
@@ -106,7 +108,7 @@ function Page({ r }: { r: ReitDetail }) {
         <Stats r={r} v={v} />
         <p className="fine filed">{`Company figures are for ${r.quarterLabel}, ended ${fmtDate(r.quarterEnd)} and filed ${fmtDate(r.filedAt)}.`} <span className="no-print">Click any number to see where it comes from.</span></p>
 
-        {v.applicable ? <Hero r={r} v={v} a={a} /> : <MortgageHero r={r} v={v} />}
+        {v.applicable ? <><Hero r={r} v={v} a={a} /><PeerLine r={r} ix={ix} /></> : <MortgageHero r={r} v={v} />}
 
         <section className="sides" aria-label="Both sides">
           <Side title="A buyer would say" pts={bb.bull.map((p) => p.text)} empty="The numbers available do not make a strong case to buy." />
@@ -114,6 +116,7 @@ function Page({ r }: { r: ReitDetail }) {
         </section>
 
         {v.applicable && <>
+          <Assets r={r} />
           <Section id="math" title="How the NAV adds up" sub="Click any number to see the filing it came from. Switch a line off to see what it is worth."><div className="card"><Bridge r={r} v={v} a={a} /></div><BridgeMissing r={r} /></Section>
           {r.curated?.evidence && <Section id="evidence" title="Is that cap rate reasonable?" sub="Deals the company itself has done or disclosed."><Evidence r={r} v={v} /></Section>}
           <Section id="sensitivity" title="What if the cap rate is wrong?"><Sensitivity r={r} v={v} /></Section>
