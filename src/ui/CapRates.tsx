@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { fmtBig, fmtDate, fmtPct, fmtPctAbs, fmtUsd } from '../core/format.ts'
-import { belowPeers, marketGroups, SAME, type Average, type GroupBy, type MarketGroup, type Peer } from '../core/markets.ts'
+import { belowPeers, marketGroups, peerAverage, SAME, type Average, type GroupBy, type MarketGroup, type Peer } from '../core/markets.ts'
 import type { DataIndex, ReitSummary } from '../core/types.ts'
 import { Gap, Segmented } from './controls.tsx'
 import { assumptionsFor, set, useStore } from './store.ts'
@@ -17,6 +17,8 @@ export function useGroups(ix: DataIndex) {
   const s = useStore()
   return useMemo(() => marketGroups(ix.reits, (r) => assumptionsFor(r, s), s.peers), [ix, s])
 }
+
+export const usePeer = (ix: DataIndex, ticker: string) => peerAverage(useGroups(ix), ticker)
 
 export function CapRates({ ix, id }: { ix: DataIndex; id: string }) {
   const s = useStore()

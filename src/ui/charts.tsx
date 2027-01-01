@@ -41,10 +41,29 @@ interface LineProps {
   tipFmt?: (y: number) => string
   tipX?: (x: number) => string
   hRef?: { y: number; label: string } | null
-  vMarks?: { x: number; label: string }[]
+  vMarks?: VMark[]
   zero?: boolean
   label: string
   endLabels?: boolean
+}
+
+export interface VMark { x: number; label: string; dashed?: boolean }
+
+/** Places the labels above the plot. Two that would touch go on different rows. */
+export function placeMarks(marks: VMark[], X: (v: number) => number, w: number) {
+  const sorted = [...marks].sort((a, b) => a.x - b.x), rows: [number, number][][] = []
+  return sorted.map((m, i) => {
+    const px = X(m.x), est = m.label.length * 6.6 + 4
+    let anchor: 'start' | 'middle' | 'end' = sorted.length === 1 ? 'middle' : i === 0 ? 'end' : i === sorted.length - 1 ? 'start' : 'middle'
+    const left = () => (anchor === 'end' ? px - 4 - est : anchor === 'start' ? px + 4 : px - est / 2)
+    if (left() < 0) anchor = 'start'
+    else if (left() + est > w) anchor = 'end'
+    const l = left(), r = l + est
+    let row = rows.findIndex((x) => x.every(([a, b]) => r + 8 < a || l - 8 > b))
+    if (row < 0) row = rows.push([]) - 1
+    rows[row]!.push([l, r])
+    return { ...m, px, anchor, row, tx: px + (anchor === 'end' ? -4 : anchor === 'start' ? 4 : 0) }
+  })
 }
 
 export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = (y) => yFmt(y, 2), tipX = xFmt, hRef, vMarks = [], zero, label, endLabels }: LineProps) {
@@ -58,8 +77,10 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = (
   const pad = (y1 - y0) * 0.08 || Math.abs(y1) * 0.1 || 1
   y0 = !zero && y0 >= 0 ? Math.max(0, y0 - pad) : y0 - pad
   y1 += pad
-  const m = { t: vMarks.length ? 26 : 12, r: endLabels ? 52 : 12, b: 28, l: 52 }
+  const m = { t: 12, r: endLabels ? 52 : 12, b: 28, l: 52 }
   const X = (v: number) => m.l + ((v - x0) / (x1 - x0 || 1)) * (w - m.l - m.r)
+  const marks = placeMarks(vMarks.filter((v) => v.x >= x0 && v.x <= x1), X, w)
+  if (marks.length) m.t = 26 + 18 * Math.max(...marks.map((k) => k.row))
   const Y = (v: number) => m.t + (1 - (v - y0) / (y1 - y0)) * (height - m.t - m.b)
   const grid = [...new Set(xs)].sort((a, b) => a - b)
   const near = (px: number) => grid.reduce((a, b) => (Math.abs(X(b) - px) < Math.abs(X(a) - px) ? b : a))
@@ -84,15 +105,8 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = (
             <g key={t}><line x1={m.l} x2={w - m.r} y1={Y(t)} y2={Y(t)} className="grid" /><text x={m.l - 8} y={Y(t) + 4} textAnchor="end" className="tick">{yFmt(t, tickDigits(all))}</text></g>
           ))}
           {xTicks.filter((_, i) => i % every === 0).map((t) => <text key={t} x={X(t)} y={height - 8} textAnchor={X(t) < m.l + 16 ? 'start' : X(t) > w - m.r - 16 ? 'end' : 'middle'} className="tick">{xFmt(t)}</text>)}
-          {vMarks.filter((v) => v.x >= x0 && v.x <= x1).map((v, i, a) => {
-            const px = X(v.x)
-            const other = a[1 - i]
-            const anchor = other ? (px <= X(other.x) ? 'end' : 'start') : 'middle'
-            const est = v.label.length * 6.2
-            const flip = anchor === 'end' && px - est < 0 ? 'start' : anchor === 'start' && px + est > w ? 'end' : anchor
-            const row = other && flip !== anchor ? 22 : 14
-            return <g key={v.label}><line x1={px} x2={px} y1={m.t} y2={height - m.b} className="vmark" /><text x={px + (flip === 'end' ? -4 : flip === 'start' ? 4 : 0)} y={row} textAnchor={flip} className="tick strong">{v.label}</text></g>
-          })}
+          {marks.map((k) => <line key={k.label} x1={k.px} x2={k.px} y1={19 + k.row * 18} y2={height - m.b} className={k.dashed ? 'vmark vmark-avg' : 'vmark'} />)}
+          {marks.map((k) => <text key={k.label} x={k.tx} y={14 + k.row * 18} textAnchor={k.anchor} className="tick strong halo">{k.label}</text>)}
           {hRef && <line x1={m.l} x2={w - m.r} y1={Y(hRef.y)} y2={Y(hRef.y)} className="href" />}
           {series.map((s) => (
             <g key={s.id}>
@@ -119,10 +133,11 @@ export function LineChart({ series, height = 280, xTicks, xFmt, yFmt, tipFmt = (
   )
 }
 
-export function SensitivityChart({ rows, price, capRate, implied, color = 'var(--accent)' }: { rows: { capRate: number; nav: number }[]; price: number | null; capRate: number; implied: number | null; color?: string }) {
+export function SensitivityChart({ rows, price, capRate, implied, average, color = 'var(--accent)' }: { rows: { capRate: number; nav: number }[]; price: number | null; capRate: number; implied: number | null; average: number | null; color?: string }) {
   if (rows.length < 2) return <Empty why="Without NOI, debt or a share count there is no NAV to vary." />
-  const marks = [{ x: capRate, label: `you ${fmtPct(capRate, 2)}` }]
+  const marks: VMark[] = [{ x: capRate, label: `you ${fmtPct(capRate, 2)}` }]
   if (implied !== null && Math.abs(implied - capRate) > 0.0004) marks.push({ x: implied, label: `market ${fmtPct(implied, 2)}` })
+  if (average !== null) marks.push({ x: average, label: `peer average ${fmtPct(average, 2)}`, dashed: true })
   return (
     <LineChart
       series={[{ id: 'nav', name: 'NAV per share', color, pts: rows.map((r) => ({ x: r.capRate, y: r.nav })) }]}

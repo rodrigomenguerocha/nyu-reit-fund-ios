@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fmtBig, fmtNum, fmtPct, fmtUsd, parseNumber } from '../core/format.ts'
-import { capRateLadder, computeNav, navPerShareDelta, sensitivity } from '../core/nav.ts'
+import { capRateLadder, computeNav, navPerShareDelta, premiumToNav, sensitivity } from '../core/nav.ts'
+import type { PeerAverage } from '../core/markets.ts'
 import type { ReitDetail } from '../core/types.ts'
 import { BRIDGE_KEYS, BRIDGE_META, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Gap, Segmented } from './controls.tsx'
@@ -70,21 +71,21 @@ export function BridgeMissing({ r }: { r: ReitDetail }) {
   return <p className="fine">Left out because the SEC data does not show them separately: {miss.map((k) => BRIDGE_META[k].label.toLowerCase()).join(', ')}.</p>
 }
 
-export function SensitivityTable({ v, r, compact }: { v: Valuation; r: ReitDetail; compact?: boolean }) {
+export function SensitivityTable({ v, r, compact, peer }: { v: Valuation; r: ReitDetail; compact?: boolean; peer: PeerAverage | null }) {
   const rows = sensitivity(v.inputs, r.price.close, capRateLadder(v.inputs.capRate, 0.0025, compact ? 3 : 4))
   if (v.navPerShare.value === null) return null
   return (
     <table className="sens">
       <thead><tr><th scope="col">Cap rate</th><th scope="col">NAV per share</th><th scope="col">Price vs. NAV</th></tr></thead>
       <tbody>{rows.map((x) => <tr key={x.capRate} className={x.isBase ? 'base' : ''}><th scope="row">{fmtPct(x.capRate, 2)}{x.isBase && <small>you</small>}</th><td>{fmtUsd(x.navPerShare.value)}</td><td><Gap c={x.premium} /></td></tr>)}</tbody>
-      {v.impliedCap.value !== null && <tfoot><tr><th scope="row">{fmtPct(v.impliedCap.value, 2)}<small>market</small></th><td>{fmtUsd(r.price.close)}</td><td><span className="gap gap-flat">at NAV</span></td></tr></tfoot>}
+      <tfoot>{peer?.average != null && <tr><th scope="row">{fmtPct(peer.average, 2)}<small>peer average</small></th><td>{fmtUsd(peer.navAtAverage.value)}</td><td><Gap c={premiumToNav(r.price.close, peer.navAtAverage)} /></td></tr>}{v.impliedCap.value !== null && <tr><th scope="row">{fmtPct(v.impliedCap.value, 2)}<small>market</small></th><td>{fmtUsd(r.price.close)}</td><td><span className="gap gap-flat">at NAV</span></td></tr>}</tfoot>
     </table>
   )
 }
 
-export function curveRows(v: Valuation) {
-  const c = v.inputs.capRate, imp = v.impliedCap.value ?? c
-  const lo = Math.max(0.025, Math.floor((Math.min(c, imp) - 0.0125) * 400) / 400), hi = Math.ceil((Math.max(c, imp) + 0.0125) * 400) / 400
+export function curveRows(v: Valuation, average: number | null) {
+  const c = v.inputs.capRate, all = [c, v.impliedCap.value ?? c, average ?? c]
+  const lo = Math.max(0.025, Math.floor((Math.min(...all) - 0.0125) * 400) / 400), hi = Math.ceil((Math.max(...all) + 0.0125) * 400) / 400
   const out: { capRate: number; nav: number }[] = []
   for (let i = 0; lo + i * 0.00125 <= hi + 1e-9; i++) {
     const capRate = Math.round((lo + i * 0.00125) * 1e6) / 1e6
@@ -94,15 +95,17 @@ export function curveRows(v: Valuation) {
   return out
 }
 
-export function Sensitivity({ r, v }: { r: ReitDetail; v: Valuation }) {
+export function Sensitivity({ r, v, peer }: { r: ReitDetail; v: Valuation; peer: PeerAverage | null }) {
+  const avg = peer?.average ?? null
   const d = navPerShareDelta(v.inputs, 25)
   return (
     <div className="split">
       <div className="card">
-        <SensitivityChart rows={curveRows(v)} price={r.price.close} capRate={v.inputs.capRate} implied={v.impliedCap.value} />
+        <SensitivityChart rows={curveRows(v, avg)} price={r.price.close} capRate={v.inputs.capRate} implied={v.impliedCap.value} average={avg} />
         {d.value !== null && <p className="chart-note">From your assumption, 25 more basis points of cap rate {d.value < 0 ? 'take' : 'add'} {fmtUsd(Math.abs(d.value))} {d.value < 0 ? 'off' : 'to'} NAV per share{v.navPerShare.value ? `, or ${fmtPct(Math.abs(d.value / v.navPerShare.value))}` : ''}.</p>}
+        {peer && <p className="chart-note">{avg === null ? `No peer average for ${peer.name}. ${peer.weak}.` : `Peer average is the cap rate that share prices imply for the REITs in ${peer.name}.${peer.navAtAverage.value !== null ? ` Valued at it, NAV would be ${fmtUsd(peer.navAtAverage.value)} per share.` : ''}${peer.weak ? ` ${peer.weak}.` : ''}`}</p>}
       </div>
-      <div className="card"><SensitivityTable v={v} r={r} /></div>
+      <div className="card"><SensitivityTable v={v} r={r} peer={peer} /></div>
     </div>
   )
 }

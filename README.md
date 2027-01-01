@@ -20,7 +20,7 @@ The browser opens at `http://localhost:5173`. The repository already carries a d
 What you can do on screen:
 
 - **List.** Search, filter by property type, sort, and click the colored badge to switch it between price change, price vs. NAV, implied cap rate, dividend yield and market cap. "Add" on a company page puts it in My REITs, saved in your browser.
-- **Company page.** Price and NAV per share on one chart, from one month to two years. NAV moves on the day each 10-Q or 10-K came out. Then the NAV math line by line. Move the cap rate and everything follows.
+- **Company page.** Price and NAV per share on one chart, from one month to two years. NAV moves on the day each 10-Q or 10-K came out. Then the NAV math line by line. Move the cap rate and everything follows. The ruler and the sensitivity chart mark three cap rates: yours, the one in the share price and the average of its peers.
 - **Cap rates by market.** The average implied cap rate of each market, or of each property type, and which REITs trade below it. Below means expensive next to the peers. Each REIT comes with its NAV per share.
 - **Properties.** On a company page, what it owns: type, location and NOI of each property. Only CUZ (43 properties) and ESS (by county) are loaded so far.
 - **Compare.** Any two to five REITs, side by side. The choice is in the address, so you can send the link.

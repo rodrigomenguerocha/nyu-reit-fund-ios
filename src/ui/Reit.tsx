@@ -14,7 +14,7 @@ import { useReit } from './data.ts'
 import { Evidence } from './Evidence.tsx'
 import { PriceChart } from './PriceChart.tsx'
 import { Assets } from './Assets.tsx'
-import { PeerLine } from './CapRates.tsx'
+import { PeerLine, usePeer } from './CapRates.tsx'
 import { bookHistory, navHistory } from '../core/navHistory.ts'
 import { change } from './Sidebar.tsx'
 import { Num, calcDatum } from './Source.tsx'
@@ -84,6 +84,7 @@ function Page({ r, ix }: { r: ReitDetail; ix: DataIndex }) {
   const [, go] = useLocation()
   const a = assumptionsFor(r, s)
   const v = valueReit(r, a)
+  const peer = usePeer(ix, r.ticker)
   const bb = bullBear(r, v)
   const gaps = [...caveatsFor(r, a), ...(r.curated?.gaps ?? [])]
   const mine = s.mine.includes(r.ticker)
@@ -108,7 +109,7 @@ function Page({ r, ix }: { r: ReitDetail; ix: DataIndex }) {
         <Stats r={r} v={v} />
         <p className="fine filed">{`Company figures are for ${r.quarterLabel}, ended ${fmtDate(r.quarterEnd)} and filed ${fmtDate(r.filedAt)}.`} <span className="no-print">Click any number to see where it comes from.</span></p>
 
-        {v.applicable ? <><Hero r={r} v={v} a={a} /><PeerLine r={r} ix={ix} /></> : <MortgageHero r={r} v={v} />}
+        {v.applicable ? <><Hero r={r} v={v} a={a} average={peer?.average ?? null} /><PeerLine r={r} ix={ix} /></> : <MortgageHero r={r} v={v} />}
 
         <section className="sides" aria-label="Both sides">
           <Side title="A buyer would say" pts={bb.bull.map((p) => p.text)} empty="The numbers available do not make a strong case to buy." />
@@ -119,7 +120,7 @@ function Page({ r, ix }: { r: ReitDetail; ix: DataIndex }) {
           <Assets r={r} />
           <Section id="math" title="How the NAV adds up" sub="Click any number to see the filing it came from. Switch a line off to see what it is worth."><div className="card"><Bridge r={r} v={v} a={a} /></div><BridgeMissing r={r} /></Section>
           {r.curated?.evidence && <Section id="evidence" title="Is that cap rate reasonable?" sub="Deals the company itself has done or disclosed."><Evidence r={r} v={v} /></Section>}
-          <Section id="sensitivity" title="What if the cap rate is wrong?"><Sensitivity r={r} v={v} /></Section>
+          <Section id="sensitivity" title="What if the cap rate is wrong?"><Sensitivity r={r} v={v} peer={peer} /></Section>
         </>}
 
         <Trends r={r} />
@@ -171,7 +172,7 @@ function pastNote(r: ReitDetail, a: Assumptions, property: boolean): string {
   return r.capKey === 'hotel' && a.basis === 'quarter' ? `${base} Hotel NOI follows the season. For a steadier line, switch NOI to the last 12 months below.` : base
 }
 
-function Hero({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumptions }) {
+function Hero({ r, v, a, average }: { r: ReitDetail; v: Valuation; a: Assumptions; average: number | null }) {
   return (
     <section className="card hero" id="value" aria-label="Net asset value">
       <div className="hero-main">
@@ -181,7 +182,7 @@ function Hero({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumptions }) {
         <p className="verdict">{verdict(v)}</p>
       </div>
       <div className="hero-ctl">
-        <CapRuler r={r} cap={a.capRate} implied={v.impliedCap} premium={v.premium} />
+        <CapRuler r={r} cap={a.capRate} implied={v.impliedCap} premium={v.premium} average={average} />
         <NoiBasisPicker r={r} />
       </div>
     </section>

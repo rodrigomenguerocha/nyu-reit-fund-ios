@@ -21,11 +21,11 @@ export function Gap({ c, size = '' }: { c: Calc; size?: 'lg' | '' }) {
  * The cap rate ruler. The distance between what the market prices and what you assume
  * is the discount or premium itself, so it is drawn on the track.
  */
-export function CapRuler({ r, cap, implied, premium }: { r: ReitSummary; cap: number; implied: Calc; premium: Calc }) {
+export function CapRuler({ r, cap, implied, premium, average }: { r: ReitSummary; cap: number; implied: Calc; premium: Calc; average: number | null }) {
   const g = guideFor(r.capKey)
   const s = useStore()
   const { min, max } = useMemo(() => sliderBounds(g, implied.value), [g, implied.value])
-  const lo = Math.min(min, cap), hi = Math.max(max, cap)
+  const lo = Math.min(min, cap, average ?? cap), hi = Math.max(max, cap, average ?? cap)
   // The thumb is 28px wide and stops at the ends of the track, so marks follow the same inset
   const pos = (v: number) => { const p = clamp((v - lo) / (hi - lo), 0, 1); return `calc(14px + ${p} * (100% - 28px))` }
   const id = useId()
@@ -53,11 +53,13 @@ export function CapRuler({ r, cap, implied, premium }: { r: ReitSummary; cap: nu
         {imp !== null && <div className="ruler-implied" style={{ left: pos(imp) }}><span style={{ transform: `translateX(${-impPct * 100}%)` }}>Market <b>{fmtPct(imp, 2)}</b></span></div>}
         <div className="ruler-track">
           <div className="ruler-band" style={seg(g.low, g.high)} />
+          {average !== null && <div className="ruler-avg" style={{ left: pos(average) }} title={`Peer average ${fmtPct(average, 2)}`} />}
           {imp !== null && <div className={`ruler-gap ${discount ? 'is-disc' : 'is-prem'}`} style={seg(Math.min(imp, cap), Math.max(imp, cap))} />}
         </div>
         <input id={id} type="range" min={lo} max={hi} step={0.0005} value={cap} onChange={(e) => setCap(r.ticker, Math.round(Number(e.target.value) * 1e5) / 1e5)} aria-valuetext={`${fmtPct(cap, 2)}, ${premium.value === null ? 'comparison unavailable' : discount ? `${fmtPctAbs(premium.value)} discount` : `${fmtPctAbs(premium.value)} premium`}`} />
       </div>
       <div className="ruler-foot">
+        {average !== null && <span className="ruler-peer"><i className="swatch-avg" />{`Peer average ${fmtPct(average, 2)}`}</span>}
         <span><i className="swatch-band" />Suggested range for {lower(g.label)}: {fmtPct(g.low, 2)} to {fmtPct(g.high, 2)}</span>
         {s.caps[r.ticker] !== undefined && <button className="link" onClick={() => resetCap(r.ticker)}>Reset to {fmtPct(g.ref + s.shiftBps / 1e4, 2)}</button>}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'wouter'
 import { caveatsFor, type Caveat } from '../core/caveats.ts'
 import { fmtBig, fmtDate, fmtMult, fmtNum, fmtPct, fmtPctAbs, fmtSignedPct, fmtUsd } from '../core/format.ts'
+import { peerAverage, type PeerAverage } from '../core/markets.ts'
 import { bullBear } from '../core/narrative.ts'
 import { computeNav, navPerShareDelta, premiumToNav } from '../core/nav.ts'
 import { followUp, oralPitch, stressedPremium } from '../core/pitch.ts'
@@ -9,6 +10,7 @@ import { against, cushion, headline } from '../core/readout.ts'
 import type { DataIndex, ReitDetail, ReitSummary } from '../core/types.ts'
 import { rankIssue, valueReit, type Assumptions, type Valuation } from '../core/valuation.ts'
 import { Bars, Empty, LineChart } from './charts.tsx'
+import { useGroups } from './CapRates.tsx'
 import { CapRuler, ExportButton, Gap, lower, SearchBox, Segmented } from './controls.tsx'
 import { useReits } from './data.ts'
 import { Evidence } from './Evidence.tsx'
@@ -18,7 +20,7 @@ import { assumptionsFor, set, setCap, useStore } from './store.ts'
 import { Bridge, SensitivityTable } from './valuationParts.tsx'
 
 const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)']
-interface Item { r: ReitDetail; a: Assumptions; v: Valuation; color: string }
+interface Item { r: ReitDetail; a: Assumptions; v: Valuation; color: string; peer: PeerAverage | null }
 const nameOf = (r: ReitDetail) => r.curated?.pitch.short ?? r.name
 
 /** Any two to five REITs, picked by the user. The choice lives in the address, so a comparison can be shared as a link. */
@@ -35,7 +37,8 @@ export function Compare({ ix, list }: { ix: DataIndex; list: string }) {
     else if (key && key !== s.picked.join('+')) set({ picked: key.split('+') })
   }, [key]) // eslint-disable-line
   const loaded = useReits(tickers)
-  const items = tickers.flatMap<Item>((t, i) => { const d = loaded[t]; if (d?.state !== 'ready') return []; const a = assumptionsFor(d.data, s); return [{ r: d.data, a, v: valueReit(d.data, a), color: SERIES[i]! }] })
+  const groups = useGroups(ix)
+  const items = tickers.flatMap<Item>((t, i) => { const d = loaded[t]; if (d?.state !== 'ready') return []; const a = assumptionsFor(d.data, s); return [{ r: d.data, a, v: valueReit(d.data, a), color: SERIES[i]!, peer: peerAverage(groups, t) }] })
   const failed = tickers.filter((t) => loaded[t]?.state === 'error')
   const ready = tickers.length >= 2 && items.length >= 2
   return (
@@ -99,7 +102,7 @@ function View({ items }: { items: Item[] }) {
             <PriceLine r={x.r} />
             {x.v.applicable ? <>
               <div className="duo-nav"><div><span className="hero-label">NAV per share</span><strong>{fmtUsd(x.v.navPerShare.value)}</strong></div><Gap c={x.v.premium} size="lg" /></div>
-              <CapRuler r={x.r} cap={x.a.capRate} implied={x.v.impliedCap} premium={x.v.premium} />
+              <CapRuler r={x.r} cap={x.a.capRate} implied={x.v.impliedCap} premium={x.v.premium} average={x.peer?.average ?? null} />
             </> : <div className="duo-nav"><div><span className="hero-label">Book value per share</span><strong>{fmtUsd(x.r.bookPerShare.v)}</strong></div><span className="gap gap-flat gap-lg">{`${fmtMult(x.v.priceToBook.value, 2)} book`}</span></div>}
           </div>
         ))}
@@ -119,7 +122,7 @@ function View({ items }: { items: Item[] }) {
       {nav.length > 0 && <>
         <Section id="sensitivity" title="How much room for error" sub="Every company on one scale: how far the price is above or below NAV as the cap rate moves away from your number. Where a line crosses zero, the market agrees with you.">
           <div className="card"><Crossing items={nav} /></div>
-          {each((x) => <div className="card"><SensitivityTable v={x.v} r={x.r} compact /></div>, nav)}
+          {each((x) => <div className="card"><SensitivityTable v={x.v} r={x.r} compact peer={x.peer} /></div>, nav)}
         </Section>
         <Section id="math" title="NAV, line by line" sub="Click a number to open the filing.">{each((x) => <div className="card"><Bridge r={x.r} v={x.v} a={x.a} /></div>, nav)}</Section>
         {evidence.length > 0 && <Section id="evidence" title="What supports the cap rate" sub="Deals the companies have done or disclosed.">{each((x) => <Evidence r={x.r} v={x.v} />, evidence)}</Section>}

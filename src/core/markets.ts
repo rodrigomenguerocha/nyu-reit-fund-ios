@@ -101,3 +101,10 @@ export function marketGroups(reits: ReitSummary[], assume: (r: ReitSummary) => A
 
 /** REITs priced at a lower cap rate than their peers, widest gap first. Markets with a weak average stay out. */
 export const belowPeers = (g: MarketGroup[]) => g.filter((m) => !m.weak).flatMap((m) => m.peers.filter((p) => p.side === 'below').map((p) => ({ m, p }))).sort((a, b) => a.p.gap! - b.p.gap!)
+
+export interface PeerAverage { id: string; name: string; average: number | null; weak: string | null; navAtAverage: Calc; counts: boolean }
+/** The average next to which one REIT should be read. Null for mortgage REITs. */
+export function peerAverage(groups: MarketGroup[], ticker: string): PeerAverage | null {
+  for (const g of groups) for (const p of g.peers) if (p.r.ticker === ticker) return { id: g.id, name: g.name, average: g.average, weak: g.weak, navAtAverage: p.navAtAverage, counts: p.out === null }
+  return null
+}
