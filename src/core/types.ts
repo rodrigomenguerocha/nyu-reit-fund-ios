@@ -47,6 +47,8 @@ export interface Datum {
   note?: string
   /** Why it is missing, when v is null */
   why?: string
+  /** Day of an older figure inside this one, for a line the company publishes once a year */
+  held?: string
   /** Why a quarterly NOI looks out of line with the quarters around it */
   odd?: string
 }

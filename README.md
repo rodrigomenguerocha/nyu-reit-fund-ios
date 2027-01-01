@@ -115,6 +115,7 @@ The accounting data has traps, and a wrong NAV is worse than no NAV. The pipelin
 - Every quarter reads NOI from the same accounting lines as the latest one, when they exist, so growth and the NAV line compare like with like. A quarter that still stands out is left off the NAV line, and the page says why.
 - The NAV line uses one cap rate, yours, on every date. It shows what changed in the company, not what buyers were paying at the time.
 - FFO is dropped when outside partners own a large share and the company does not tag the adjustment, or when the result is far from neighboring quarters.
+- Development and land that a company publishes only in the 10-K are carried until the next one, with the date on the page. A project finished in between counts twice, because it already earns NOI. In this snapshot: IRM, MAC, PLD, SPG, SQFT, UHT, UMH and WPC. PLD tags land and no construction. If a company used to publish the line every quarter and stopped, as CLDT did, nothing is carried.
 - A stock with no close for more than a week is marked as stopped and leaves the ranking. In this snapshot: AHT, CHMI, LXP and SITC.
 - Share counts are dropped when operating partnership units are missing and matter.
 - The ranking in Market overview uses only companies that pass every check. In this snapshot that is 32 of 147 equity REITs. The others still have pages, marked "uncertain NOI" or "rough estimate".

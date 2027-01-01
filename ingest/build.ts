@@ -1,8 +1,9 @@
 import { guideFor } from '../src/core/assumptions.ts'
+import { fmtBig, fmtDate } from '../src/core/format.ts'
 import { computeAffo, computeFfo, growth, ratio } from '../src/core/ffo.ts'
 import type { Calc, Confidence, CuratedNotes, Datum, Method, PriceQuote, QuarterField, QuarterRow, ReitDetail, SourceRef } from '../src/core/types.ts'
 import { filingUrl, type Filing } from './edgar.ts'
-import { buildDebt, depreciationFor, flow, noiCandidates, noiKey, pickNoi, revenueFor, stock, type Built } from './extract.ts'
+import { buildDebt, depreciationFor, flow, noiCandidates, noiKey, pickNoi, revenueFor, stock, yearlyStock, type Built } from './extract.ts'
 import type { PriceSeries } from './prices/index.ts'
 import { acceptRow, type ReleaseMetrics } from './release.ts'
 import type { UniverseEntry } from './universe.ts'
@@ -196,11 +197,15 @@ export function buildReit(x: BuildInput): ReitDetail {
       : { v: null, why: d.debt.why ?? d.cash.why }
     d.preferred = datum(stock(st, 'preferred', end), 'No preferred stock reported')
     d.jvInvestments = datum(stock(st, 'jvInvestments', end), 'No joint venture stake reported')
-    const dev = stock(st, 'development', end)
-    const land = stock(st, 'landHeld', end)
+    const dv = yearlyStock(st, 'development', end, periodic), la = yearlyStock(st, 'landHeld', end, periodic)
+    const dev = dv.p, land = la.p, held = dv.held ?? la.held, stopped = dv.stopped ?? la.stopped
+    const mixed = !!dev?.v && !!land?.v && !(dv.held && la.held)
+    const note = !held ? 'At cost'
+      : mixed ? `Construction and land at cost. The ${dv.held ? `${fmtBig(dev!.v)} of construction` : `${fmtBig(land!.v)} of land`} is the figure of ${fmtDate(held)}, because the company publishes it once a year`
+      : `${!dev?.v ? 'Land' : land?.v ? 'Construction and land' : 'Construction'} at cost on ${fmtDate(held)}. The company publishes it once a year${dev?.v ? '' : '. Its filings tag no construction, so that is still missing'}`
     d.development = dev || land
-      ? { v: (dev?.v ?? 0) + (land?.v ?? 0), end, m: dev && land ? 'calculated' : 'reported', s: [...(dev ? srcOf(dev) : []), ...(land ? srcOf(land) : [])], note: 'At cost' }
-      : { v: null, why: 'No development or land reported separately' }
+      ? { v: (dev?.v ?? 0) + (land?.v ?? 0), end: held && !mixed ? held : end, m: dev && land ? 'calculated' : 'reported', s: [...(dev ? srcOf(dev) : []), ...(land ? srcOf(land) : [])], note, ...(held ? { held } : {}) }
+      : { v: null, why: stopped ? `The company stopped breaking this out after ${quarterLabel(stopped)}. The projects may be finished and already in NOI` : 'No development or land reported separately' }
     d.otherAssets = datum(stock(st, 'receivables', end), 'Other assets not identified reliably')
     const pay = stock(st, 'payables', end)
     d.otherLiabilities = datum(pay, 'Other liabilities not identified reliably')

@@ -71,6 +71,30 @@ export function depreciationFor(s: FactStore, end: string): Picked | null {
 }
 export const stock = (s: FactStore, line: Line, end: string) => s.firstInstant([...TAGS[line]], end)
 
+/**
+ * Some companies break a balance sheet line out once a year, in the 10-K. Its figure stands until the next one.
+ * A line that used to come every quarter and stopped is another matter: the projects may be finished and already in
+ * NOI, so it is not carried.
+ */
+export function yearlyStock(s: FactStore, line: Line, end: string, filings: { form: string; period: string | null }[]): { p: Picked | null; held?: string; stopped?: string } {
+  const own = stock(s, line, end)
+  const ends = (form: string, from: string, to: string) => [...new Set(filings.filter((f) => f.form.startsWith(form) && f.period && f.period > from && f.period < to).map((f) => f.period!))].sort()
+  const back = (d: string) => new Date(Date.parse(d) - 300 * 864e5).toISOString().slice(0, 10)
+  const fy = ends('10-K', back(end), end).at(-1)
+  const year = fy ? stock(s, line, fy) : null
+  if (!fy || !year || year.v <= 0) return { p: own }
+  // In a 10-Q the same tag can name something much smaller, such as the lots bought that quarter
+  const same = (e: string, of: number) => (stock(s, line, e)?.v ?? 0) > of / 3
+  const before = ends('10-Q', back(fy), fy), after = ends('10-Q', fy, end)
+  if (same(end, year.v) || after.some((e) => same(e, year.v)) || before.filter((e) => same(e, year.v)).length > 1) return own ? { p: own } : { p: null, stopped: [fy, ...after].filter((e) => stock(s, line, e)).at(-1)! }
+  if (own) {
+    // Two annual figures in a row have to tower over the quarterly ones before one of them is replaced
+    const prior = ends('10-K', back(before[0] ?? fy), before[0] ?? fy).at(-1), old = prior ? stock(s, line, prior) : null
+    if (!old || before.length < 2 || before.some((e) => same(e, old.v))) return { p: own }
+  }
+  return { p: year, held: fy }
+}
+
 const compose = (note: string, items: ([Picked | null, 1 | -1])[]): Built => {
   const parts = items.flatMap(([p, sign]) => (p ? [{ p, sign }] : []))
   return { v: parts.reduce((t, x) => t + x.sign * x.p.v, 0), parts, note }

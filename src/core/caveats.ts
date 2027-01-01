@@ -1,4 +1,5 @@
 import { guideFor, LONG_LEASE } from './assumptions.ts'
+import { fmtDate } from './format.ts'
 import type { ReitSummary } from './types.ts'
 import type { Assumptions } from './valuation.ts'
 
@@ -24,7 +25,8 @@ export function caveatsFor(r: ReitSummary, a: Assumptions): Caveat[] {
   out.push({ id: 'capex', title: 'NOI is before recurring capex', text: 'Renovations, leasing commissions and tenant build-outs are not in NOI. In office they can absorb a large share of it, so a nominal cap rate makes the buildings look worth more than the cash they leave.', effect: 'inflates' })
   out.push({ id: 'debt', title: 'Debt is at book value', text: 'If the company borrowed below today\'s rates, its debt is worth less than book and a mark-to-market NAV would be higher. If it borrowed above today\'s rates, the reverse holds.', effect: 'unclear' })
   if (a.include.development && r.bridge.development.v) out.push({ id: 'dev', title: 'Development and land are at cost', text: 'A project that is going well is worth more than cost, and a stalled one is worth less. The balance sheet does not say which.', effect: 'unclear' })
-  else out.push({ id: 'dev', title: 'Development and land are left out', text: a.include.development ? 'The structured filing does not break these out. If they exist, NAV is understated.' : 'You switched this item off. Projects under construction earn no NOI yet and are counted at zero.', effect: 'understates' })
+  if (a.include.development && r.bridge.development.v && r.bridge.development.held) out.push({ id: 'dev-old', title: 'Development and land come from the last annual report', text: `The company publishes this once a year, so the figure is from ${fmtDate(r.bridge.development.held)}. A project finished since then also earns NOI and is counted twice. One started since then is missing.`, effect: 'unclear' })
+  if (!a.include.development || !r.bridge.development.v) out.push({ id: 'dev', title: 'Development and land are left out', text: a.include.development ? (r.bridge.development.why?.startsWith('The company stopped') ? `${r.bridge.development.why}. If they are not, NAV is understated.` : 'The structured filing does not break these out. If they exist, NAV is understated.') : 'You switched this item off. Projects under construction earn no NOI yet and are counted at zero.', effect: 'understates' })
   if (r.bridge.jvInvestments.v || r.bridge.jvInterests.v) out.push({ id: 'jv', title: 'Joint ventures need a pro rata adjustment', text: 'The clean approach adds the company\'s share of each venture\'s NOI and debt. Here the stakes enter at book value, which is usually below market.', effect: 'understates' })
   out.push({ id: 'ga', title: 'Corporate overhead is not capitalized', text: 'Head office salaries and public company costs are not in NOI. Some analysts deduct them from value.', effect: 'inflates' })
   if (r.units.note?.includes('not identified')) out.push({ id: 'units', title: 'Operating partnership units may be missing', text: 'The structured filing does not show these units. If they exist, more owners share the same value.', effect: 'inflates' })

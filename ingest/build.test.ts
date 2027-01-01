@@ -52,6 +52,34 @@ describe('building a REIT record', () => {
     expect(r.price.why).toBe('no source')
     expect(r.noi.ltm.v).toBeNull()
   })
+  describe('a line published once a year', () => {
+    const q = (e: string, val: number, form = '10-Q'): Fact => ({ end: e, val, accn: b.accn, form, filed: '2026-10-30' })
+    const year = ['2024-12-31', '2025-12-31'], quarters = ['2025-03-31', '2025-06-30', '2025-09-30', '2026-03-31', '2026-06-30', end]
+    const filings = [...quarters.map((p) => ({ form: '10-Q', filed: '2026-10-30', period: p, accn: p === end ? b.accn : p, url: '', items: '' })), ...year.map((p) => ({ form: '10-K', filed: '2026-02-20', period: p, accn: p, url: '', items: '' }))]
+    const dev = (o: Record<string, Fact[]>) => buildReit(input(usd(o), { filings })).bridge.development
+    it('stands until the next annual report, with its date and source', () => {
+      const d = dev({ DevelopmentInProcess: [q(year[0]!, 80, '10-K'), q(year[1]!, 90, '10-K')] })
+      expect(d).toMatchObject({ v: 90, end: year[1], held: year[1] })
+      expect(d.note).toBe('Construction at cost on Dec 31, 2025. The company publishes it once a year')
+      expect(d.s).toHaveLength(1)
+    })
+    it('says so when only land is there', () => expect(dev({ LandAvailableForDevelopment: [q(year[1]!, 90, '10-K')] }).note).toMatch(/^Land at cost on Dec 31, 2025.*no construction/))
+    it('is not carried when the company used to publish it every quarter and stopped', () => {
+      const d = dev({ DevelopmentInProcess: [...quarters.slice(0, 4).map((e) => q(e, 85)), q(year[1]!, 90, '10-K')] })
+      expect(d.v).toBeNull()
+      expect(d.why).toMatch(/stopped breaking this out after 1Q26/)
+    })
+    it('never replaces a figure of the quarter on the same scale, even after a big change in one year', () => {
+      expect(dev({ DevelopmentInProcess: [q(year[1]!, 90, '10-K'), q(end, 70)] })).toMatchObject({ v: 70, end, note: 'At cost' })
+      expect(dev({ DevelopmentInProcess: [...quarters.slice(0, 3).map((e) => q(e, 10)), q(year[1]!, 90, '10-K'), q(end, 12)] }).v).toBe(12)
+    })
+    it('joins construction of the quarter with land of the year, and says which is which', () => {
+      const d = dev({ DevelopmentInProcess: [...quarters, year[1]!].map((e) => q(e, 50e6)), LandAvailableForDevelopment: [...quarters.slice(0, 3).map((e) => q(e, 2e6)), q(year[1]!, 56e6, '10-K')] })
+      expect(d).toMatchObject({ v: 106e6, end, held: year[1] })
+      expect(d.note).toContain('The $56.0M of land is the figure of Dec 31, 2025')
+    })
+    it('expires when a whole year goes by', () => expect(dev({ DevelopmentInProcess: [q(year[0]!, 80, '10-K')] }).v).toBeNull())
+  })
   it('the list summary carries no history', () => {
     const s = summarize(buildReit(input()))
     expect('quarters' in s).toBe(false)

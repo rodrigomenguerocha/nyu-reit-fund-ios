@@ -52,7 +52,7 @@ export function Bridge({ r, v, a }: { r: ReitDetail; v: Valuation; a: Assumption
           if (d.v === null || d.v === 0) return null
           return (
             <tr key={k} className={on ? '' : 'off'}>
-              <th scope="row"><label className="switch"><input type="checkbox" checked={on} onChange={() => toggleInclude(k)} /><i aria-hidden="true" /><span>{m.sign === 1 ? 'Plus' : 'Minus'} {m.label.charAt(0).toLowerCase() + m.label.slice(1)}<small>{m.help}</small></span></label></th>
+              <th scope="row"><label className="switch"><input type="checkbox" checked={on} onChange={() => toggleInclude(k)} /><i aria-hidden="true" /><span>{m.sign === 1 ? 'Plus' : 'Minus'} {m.label.charAt(0).toLowerCase() + m.label.slice(1)}<small>{k === 'development' && d.held ? `${d.note}.` : m.help}</small></span></label></th>
               <td><Num d={d} f={(x) => fmtBig(x === null ? null : m.sign * x)} title={m.label} sources={S} /></td>
             </tr>
           )
